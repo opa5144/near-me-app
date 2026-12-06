@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState } from 'react';
+import { useColorScheme } from 'react-native';
 import { getThemeColors, lightColors } from '../data/theme';
 
 type ThemeMode = 'system' | 'light' | 'dark';
@@ -16,8 +17,9 @@ const ThemeContext = createContext<ThemeContextType>({
 });
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setTheme] = useState<ThemeMode>('light');
-  const activeColors = getThemeColors(theme);
+  const systemScheme = useColorScheme();
+  const [theme, setTheme] = useState<ThemeMode>('system');
+  const activeColors = getThemeColors(theme, systemScheme);
 
   return (
     <ThemeContext.Provider value={{ theme, setTheme, colors: activeColors }}>

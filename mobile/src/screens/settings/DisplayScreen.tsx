@@ -1,9 +1,9 @@
-
 import React from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, useColorScheme, View } from 'react-native';
 import { ScreenHeader } from '../../components/ScreenHeader';
 import { AppButton } from '../../components/AppButton';
 import { useTheme } from '../../context/ThemeContext';
+import { getThemeColors } from '../../data/theme'; // adjust path if theme.ts is elsewhere
 
 const themeOptions = [
   { id: 'system', title: 'System Default', subtitle: 'Match your device appearance' },
@@ -12,7 +12,9 @@ const themeOptions = [
 ];
 
 export function DisplayScreen({ navigation }: any) {
-  const { theme, setTheme, colors } = useTheme();
+  const { theme, setTheme, colors: contextColors } = useTheme();
+  const systemScheme = useColorScheme();
+  const colors = theme === 'system' ? getThemeColors(theme, systemScheme) : contextColors;
 
   return (
     <ScrollView contentContainerStyle={[styles.content, { backgroundColor: colors.background }]} showsVerticalScrollIndicator={false}>

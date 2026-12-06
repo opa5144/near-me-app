@@ -167,7 +167,7 @@ const styles = StyleSheet.create({
     flexGrow: 1
   },
   welcome: {
-    fontSize: 11,
+    fontSize: 16,
     marginBottom: 0
   },
   section: {
