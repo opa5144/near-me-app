@@ -211,6 +211,8 @@ export function PublicProfileScreen({
             source={{ uri: avatarUri }}
             style={styles.avatarImage}
             onError={() => setAvatarUri(DEFAULT_AVATAR)}
+            accessible={true}
+            accessibilityLabel={`${displayName}'s profile picture`}
           />
         </View>
         <AppText variant="headerMedium" style={styles.userName}>
@@ -293,7 +295,14 @@ export function PublicProfileScreen({
 
       {/* Tabs Row */}
       <View style={[styles.tabsRow, { borderBottomColor: colors.border }]}>
-        <TouchableOpacity style={styles.tabButton} activeOpacity={0.8} onPress={() => setActiveTab('hosting')}>
+        <TouchableOpacity
+          style={styles.tabButton}
+          activeOpacity={0.8}
+          onPress={() => setActiveTab('hosting')}
+          accessibilityRole="tab"
+          accessibilityLabel="Hosting events"
+          accessibilityState={{ selected: activeTab === 'hosting' }}
+        >
           <AppText
             variant="bodyLarge"
             color={activeTab === 'hosting' ? colors.text : colors.muted}
@@ -303,7 +312,14 @@ export function PublicProfileScreen({
           </AppText>
           {activeTab === 'hosting' && <View style={[styles.activeIndicator, { backgroundColor: colors.primary }]} />}
         </TouchableOpacity>
-        <TouchableOpacity style={styles.tabButton} activeOpacity={0.8} onPress={() => setActiveTab('interested')}>
+        <TouchableOpacity
+          style={styles.tabButton}
+          activeOpacity={0.8}
+          onPress={() => setActiveTab('interested')}
+          accessibilityRole="tab"
+          accessibilityLabel="Interested events"
+          accessibilityState={{ selected: activeTab === 'interested' }}
+        >
           <AppText
             variant="bodyLarge"
             color={activeTab === 'interested' ? colors.text : colors.muted}
@@ -313,7 +329,14 @@ export function PublicProfileScreen({
           </AppText>
           {activeTab === 'interested' && <View style={[styles.activeIndicator, { backgroundColor: colors.primary }]} />}
         </TouchableOpacity>
-        <TouchableOpacity style={styles.tabButton} activeOpacity={0.8} onPress={() => setActiveTab('attended')}>
+        <TouchableOpacity
+          style={styles.tabButton}
+          activeOpacity={0.8}
+          onPress={() => setActiveTab('attended')}
+          accessibilityRole="tab"
+          accessibilityLabel="Attended events"
+          accessibilityState={{ selected: activeTab === 'attended' }}
+        >
           <AppText
             variant="bodyLarge"
             color={activeTab === 'attended' ? colors.text : colors.muted}

@@ -8,21 +8,25 @@ import { NotificationBell } from '../../components/NotificationBell';
 import { EventCard } from '../../components/EventCard';
 import { MostPopularEventCard } from '../../components/MostPopularEventCard';
 
-export function HomeScreen({
-  events,
-  interestedEvents,
-  onOpenEvent,
-  onSeeAll,
-  hostedEvents,
-  onOpenNotifications
-}: {
+
+interface HomeScreenProps {
   events: EventItem[];
-  hostedEvents: EventItem[];
   interestedEvents: EventItem[];
+  hostedEvents: EventItem[];
   onOpenEvent: (event: EventItem) => void;
   onSeeAll: () => void;
   onOpenNotifications: () => void;
-}) {
+}
+
+export function HomeScreen({
+  events,
+  interestedEvents,
+  hostedEvents,
+  onOpenEvent,
+  onSeeAll,
+  onOpenNotifications
+}: HomeScreenProps) {
+
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
 
@@ -80,7 +84,7 @@ export function HomeScreen({
       showsVerticalScrollIndicator={false}
     >
       <View style={styles.welcomeRow}>
-        <Text style={[styles.welcome, { color: colors.muted }]}>Welcome back!</Text>
+        <Text style={[styles.welcome, { color: colors.muted, fontWeight: 'bold' }]}>Welcome back!</Text>
         <NotificationBell onPress={onOpenNotifications} />
       </View>
 

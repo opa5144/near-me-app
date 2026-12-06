@@ -32,6 +32,9 @@ export function DisplayScreen({ navigation }: any) {
               key={option.id}
               activeOpacity={0.8}
               onPress={() => setTheme(option.id as any)}
+              accessibilityRole="radio"
+              accessibilityLabel={`${option.title}. ${option.subtitle}`}
+              accessibilityState={{ selected: isSelected }}
               style={[
                 styles.item,
                 { backgroundColor: colors.surface, borderColor: colors.border },
