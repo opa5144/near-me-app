@@ -127,7 +127,7 @@ async function rescheduleEvent(auth, id, body, baseUrl) {
   }));
 }
 
-// Reusing an event creates a private template copy. The source and all of its
+// Reusing an archived event creates a private template copy. The source and all of its
 // registrations, credentials, ratings and notifications retain their own IDs.
 async function reuseEventDraft(auth, id, body, baseUrl) {
   requireId(id);
@@ -138,8 +138,11 @@ async function reuseEventDraft(auth, id, body, baseUrl) {
   return validation(() => withActiveAccountWrite(auth, [], async session => {
     const source = await findEventById(id, { session });
     owner(source, auth);
-    if (!['archived', 'cancelled', 'draft'].includes(source.status)) {
-      throw new ServiceError(409, 'Only an archived event or draft can be reused as a new draft.');
+    if (source.status === 'draft') {
+      throw new ServiceError(409, 'Resume this draft to continue editing and publishing it.');
+    }
+    if (!['archived', 'cancelled'].includes(source.status)) {
+      throw new ServiceError(409, 'Only an archived or cancelled event can be reused as a new draft.');
     }
 
     // An allowlist avoids accidentally copying lifecycle, seed, or future

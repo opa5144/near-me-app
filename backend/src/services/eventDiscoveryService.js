@@ -232,15 +232,43 @@ async function lookupEvents(input = {}, baseUrl, viewerId) {
 
 async function surpriseEvents(baseUrl, viewerId, input = {}) {
   if (!input || typeof input !== 'object' || Array.isArray(input) ||
-      Object.keys(input).some(key => !['categories', 'maxPrice', 'limit'].includes(key))) {
+      Object.keys(input).some(key => !['categories', 'maxPrice', 'limit', 'date'].includes(key))) {
     throw inputError('Submit supported surprise event filters.');
   }
-  const filters = parseSearch(input, viewerId);
+  const { date: requestedDate, ...searchInput } = input;
+  const day = scalar(requestedDate, 'date');
+  if (requestedDate !== undefined) {
+    const parsed = new Date(day + 'T00:00:00.000Z');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || day.startsWith('0000-') ||
+        !Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== day) {
+      throw inputError('Choose a valid date in YYYY-MM-DD format.', 'date');
+    }
+  }
+  // Date is specific to this endpoint. Ordinary Search retains its existing
+  // supported filters and cursor fingerprint rather than accepting hidden days.
+  const filters = parseSearch(searchInput, viewerId);
   // Older callers still receive five events. Planners can request a bounded
   // 10–15 candidate pool, with preferences and per-event budget applied before
   // sampling rather than filtering an unrelated random sample on the device.
   const size = scalar(input.limit, 'limit') ? filters.limit : 5;
-  const match = searchFilter(filters, new Date());
+  const now = new Date();
+  const match = searchFilter(filters, now);
+  if (day) {
+    // Match the event's displayed start day in its venue timezone. UTC slicing
+    // would put late-evening events on the wrong calendar day. The fallback
+    // matches the shared serializer for older records without a timezone.
+    match.$and.push({ $expr: { $eq: [{ $dateToString: {
+      date: { $convert: { input: '$startsAt', to: 'date', onError: null, onNull: null } },
+      format: '%Y-%m-%d', onNull: '',
+      timezone: { $cond: [{ $eq: [{ $ifNull: ['$timeZone', ''] }, ''] }, 'UTC', '$timeZone'] },
+    } }, day] } });
+    // A generated single-day outing should contain events the user can still
+    // register for. Keep signal-only legacy callers' previous behavior intact.
+    match.$and.push({ $expr: { $gt: [{ $convert: {
+      input: { $ifNull: ['$registrationClosesAt', '$endsAt'] },
+      to: 'date', onError: null, onNull: null,
+    } }, now] } });
+  }
   return withEventSnapshot(undefined, async session => {
     const rows = await Event.aggregate([
       { $match: match }, ...hostStages(), { $sample: { size } },
