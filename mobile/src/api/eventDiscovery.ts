@@ -64,7 +64,22 @@ export async function fetchEventsByIds(ids: string[], signal?: AbortSignal): Pro
   return events;
 }
 
-export async function fetchSurpriseEvents(signal?: AbortSignal): Promise<EventItem[]> {
-  const { data } = await api.get<{ events: ApiEvent[] }>('/events/surprise', { signal });
+export interface SurpriseEventFilters {
+  categories?: string[];
+  maxPrice?: number;
+  limit?: number;
+}
+
+// Keep the existing signal-only call compatible; planner constraints narrow the
+// server's candidate pool before it picks a bounded random sample.
+export async function fetchSurpriseEvents(signal?: AbortSignal, filters: SurpriseEventFilters = {}): Promise<EventItem[]> {
+  const { data } = await api.get<{ events: ApiEvent[] }>('/events/surprise', {
+    signal,
+    params: {
+      categories: filters.categories?.length ? filters.categories.join(',') : undefined,
+      maxPrice: filters.maxPrice,
+      limit: filters.limit,
+    },
+  });
   return data.events.map(normalizeEvent);
 }

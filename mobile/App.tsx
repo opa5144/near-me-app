@@ -29,7 +29,7 @@ function MainApp() {
   // This controls the login/signup flow versus the authenticated event screens.
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [authRoute, setAuthRoute] = useState<'login' | 'signup'>('login');
-  const { colors, theme } = useTheme();
+  const { colors, isDark } = useTheme();
 
   // The API client calls this when the server rejects an expired session.
   // Leaving AppNavigator also unmounts its shared event data before another login.
@@ -39,7 +39,7 @@ function MainApp() {
   }), []);
 
   // Create a custom navigation theme matching your ThemeContext colors
-  const navTheme = theme === 'dark' ? {
+  const navTheme = isDark ? {
     ...DarkTheme,
     colors: { ...DarkTheme.colors, background: colors.background, card: colors.surface, text: colors.text }
   } : {
@@ -50,7 +50,7 @@ function MainApp() {
   return (
     <NavigationContainer theme={navTheme} linking={linkingConfig}>
       <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={['top', 'left', 'right']}>
-        <StatusBar style={theme === 'dark' ? 'light' : 'dark'} />
+        <StatusBar style={isDark ? 'light' : 'dark'} />
         {!isLoggedIn ? (
           authRoute === 'login' ? (
             <LoginScreen

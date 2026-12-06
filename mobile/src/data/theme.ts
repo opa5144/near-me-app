@@ -1,3 +1,5 @@
+import { ColorSchemeName } from 'react-native';
+
 // Global Colors
 export const lightColors = {
   background: '#FAF7FC',
@@ -25,12 +27,14 @@ export const darkColors = {
 
 export const colors = lightColors;
 
-// Get colors based on theme selection
-export const getThemeColors = (mode: 'light' | 'dark' | 'system') => {
-  if (mode === 'dark') 
-    return darkColors;
-  else
-    return lightColors;
+// Get colors based on theme selection and optional system color scheme
+export const getThemeColors = (
+  mode: 'light' | 'dark' | 'system',
+  systemScheme?: ColorSchemeName | null
+) => {
+  if (mode === 'dark') return darkColors;
+  if (mode === 'system') return systemScheme === 'dark' ? darkColors : lightColors;
+  return lightColors;
 };
 
 // Global Typography

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   View,
   StyleSheet,
@@ -7,8 +7,10 @@ import {
   ActivityIndicator,
   Alert,
   Share,
+  Linking,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useFocusEffect } from '@react-navigation/native';
 import { EventItem } from '../../data/events';
 import { EventCard } from '../../components/EventCard';
 import { ScreenHeader } from '../../components/ScreenHeader';
@@ -20,12 +22,84 @@ import { SavedItinerariesSection } from '../../components/SavedItinerariesSectio
 import { addEventsToCalendarAndOpen } from '../../utils/eventCalendar';
 import { fetchSurpriseEvents } from '../../api/eventDiscovery';
 import { useTheme } from '../../context/ThemeContext';
+import { usePreferences } from '../../context/PreferencesContext';
+import { eventPriceAmount } from '../../utils/eventPrice';
+import { evaluateSmartPlan, generateSurprisePlan, buildFullPlanMapsUrl } from '../../utils/routeFeasibility';
+import type { FeasibilityPolicy } from '../../utils/routeFeasibility';
 import { useEvents, SavedItinerary } from '../../context/EventsContext'; // Context types and persistence actions.
 import { isAvailableEvent } from '../../utils/eventAvailability';
 
-// Renders planned outings, smart/surprise itinerary generators, and saved itineraries.
+const MAPS_API_KEY = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY;
+const FEASIBILITY_POLICY: FeasibilityPolicy = {
+  travelMode: 'DRIVE',
+  bufferSeconds: 600,
+  maxLegDurationSeconds: 3600,
+  maxApiCallsPerRun: 2,
+};
+
+type BudgetOption = {
+  id: string;
+  label: string;
+  maxAmount: number | null; // null = no limit
+};
+
+const BUDGET_OPTIONS: BudgetOption[] = [
+  { id: 'any', label: 'Any', maxAmount: null },
+  { id: 'free', label: 'Free', maxAmount: 0 },
+  { id: '25', label: '$25', maxAmount: 25 },
+  { id: '50', label: '$50', maxAmount: 50 },
+  { id: '100', label: '$100', maxAmount: 100 },
+];
+
+// Budget arithmetic uses canonical amounts and integer cents. Unreadable legacy
+// prices are not silently treated as free when a budget is selected.
+function eventCostCents(event: EventItem): number | null {
+  const canonical = eventPriceAmount(event);
+  const label = event.price?.trim() || '';
+  const fallback = /^free$/i.test(label) ? 0
+    : /^\$?\d[\d,]*(?:\.\d{1,2})?$/.test(label) ? Number(label.replace(/[$,]/g, '')) : null;
+  const amount = canonical ?? fallback;
+  if (amount === null || !Number.isFinite(amount) || amount < 0) return null;
+  const cents = Math.round(amount * 100);
+  return Number.isSafeInteger(cents) ? cents : null;
+}
+
+function planSignature(events: EventItem[]): string {
+  return JSON.stringify(events.map(event => [event.id, event.startsAt, event.endsAt,
+    event.latitude, event.longitude, event.venue, event.address]));
+}
+
+function matchesPreferredCategory(event: EventItem, preferredCategories: string[]): boolean {
+  if (!preferredCategories.length) return true;
+  const normalized = preferredCategories.map(c => c.trim().toLowerCase()).filter(Boolean);
+  if (!normalized.length) return true;
+
+  const ev = event as EventItem & { category?: string; categories?: string[]; tags?: string[] };
+  const eventCats = [
+    ...(ev.categories ?? []),
+    ...(ev.category ? [ev.category] : []),
+    ...(ev.tags ?? []),
+  ]
+    .map(c => String(c).trim().toLowerCase())
+    .filter(Boolean);
+
+  return eventCats.some(itemCat =>
+    normalized.some(pref => itemCat === pref || itemCat.includes(pref) || pref.includes(itemCat))
+  );
+}
+
+// Coordinates current itinerary data, planning preferences, and travel checks.
 export function ItineraryScreen({ events: plannedEvents, onOpenEvent }: { events: EventItem[]; onOpenEvent: (event: EventItem) => void }) {
-  const { colors, theme } = useTheme();
+  const { colors, isDark } = useTheme();
+  const { preferences, loading: preferencesLoading, error: preferencesError, refreshPreferences } = usePreferences();
+  const preferredCategories = Object.entries(preferences?.preferences.categories ?? {})
+    .filter(([, enabled]) => enabled).map(([category]) => category);
+  const [respectPreferences, setRespectPreferences] = useState(true);
+  const [selectedBudgetId, setSelectedBudgetId] = useState('any');
+  const [routeChecked, setRouteChecked] = useState(false);
+  const [allFeasible, setAllFeasible] = useState(true);
+  const [checkedSignature, setCheckedSignature] = useState('');
+  useFocusEffect(useCallback(() => { void refreshPreferences(); }, [refreshPreferences]));
   const { events: globalEvents, isLoading, error, savedItineraries, saveItinerary, deleteItinerary,
     savedItinerariesLoading, savedItinerariesReady, savedItinerariesError, refreshSavedItineraries,
     setBulkRsvp, rememberEvents, selectionsReady, selectionsLoading, selectionsSavingEventIds } = useEvents();
@@ -78,38 +152,71 @@ export function ItineraryScreen({ events: plannedEvents, onOpenEvent }: { events
     });
   };
 
-  // Smart Plan: Organizes current saved events chronologically
-  const handleGenerateSmartPlan = () => {
-    if (actionInFlight.current || isSmartLoading || isSurpriseLoading) return;
-    setIsSmartLoading(true);
-    generationTimer.current = setTimeout(() => {
-      const sorted = sortChronologically(availablePlan(plannedEvents));
-      setActivePlan(sorted);
-      setPlanTitle('Chronological Master Itinerary');
-      setSelectedSavedId(null); // Clear active saved card highlight when generating a new plan.
-      setPlanGenerated(true);
-      setIsSmartLoading(false);
-    }, 500);
+  const selectedBudget = BUDGET_OPTIONS.find(option => option.id === selectedBudgetId) ?? BUDGET_OPTIONS[0];
+  const applySmartConstraints = (pool: EventItem[]) => {
+    let candidates = sortChronologically(pool.filter(event => isAvailableEvent(event)));
+    if (respectPreferences && preferredCategories.length) candidates = candidates.filter(event => matchesPreferredCategory(event, preferredCategories));
+    if (selectedBudget.maxAmount === null) return candidates;
+    let remaining = Math.round(selectedBudget.maxAmount * 100);
+    return candidates.filter(event => {
+      const cents = eventCostCents(event);
+      if (cents === null || cents > remaining) return false;
+      remaining -= cents;
+      return true;
+    });
   };
 
-  // Surprise Me!: Pulls a new 1-2 day adventure from the global event ecosystem independently
+  const commitGeneratedPlan = (outcome: Awaited<ReturnType<typeof evaluateSmartPlan>>, title: string) => {
+    const current = outcome.events.filter(event => isAvailableEvent(event));
+    rememberEvents(current);
+    setActivePlan(current); setAllFeasible(outcome.allFeasible);
+    setCheckedSignature(planSignature(current)); setRouteChecked(true);
+    setPlanTitle(title); setSelectedSavedId(null); setPlanGenerated(true);
+  };
+
+  // Keep the incoming total budget and route policy, using current saved events.
+  const handleGenerateSmartPlan = async () => {
+    if (actionInFlight.current || isSmartLoading || isSurpriseLoading) return;
+    const constrained = applySmartConstraints(availablePlan(plannedEvents));
+    if (!constrained.length) {
+      Alert.alert('No Matching Events', 'No saved events match your selected categories and budget. Try changing your choices or saving more events.');
+      return;
+    }
+    actionInFlight.current = true; setIsSmartLoading(true);
+    const controller = new AbortController(); surpriseRequest.current = controller;
+    try {
+      const outcome = await evaluateSmartPlan(constrained, MAPS_API_KEY, FEASIBILITY_POLICY, null, controller.signal);
+      if (!mounted.current || controller.signal.aborted) return;
+      commitGeneratedPlan(outcome, selectedBudget.maxAmount === null ? 'Chronological Master Itinerary' : 'Smart Itinerary (' + selectedBudget.label + ')');
+    } catch {
+      if (mounted.current && !controller.signal.aborted) Alert.alert('Plan unavailable', 'Your itinerary could not be checked. Please try again.');
+    } finally {
+      actionInFlight.current = false;
+      if (mounted.current) setIsSmartLoading(false);
+    }
+  };
+
+  // Sample across matching available events without restoring full-catalog loads.
   const handleSurprisePlan = async () => {
     if (actionInFlight.current || isSmartLoading || isSurpriseLoading) return;
-    actionInFlight.current = true;
-    setIsSurpriseLoading(true);
-    const controller = new AbortController();
-    surpriseRequest.current = controller;
+    actionInFlight.current = true; setIsSurpriseLoading(true);
+    const controller = new AbortController(); surpriseRequest.current = controller;
     try {
-      // Sample the whole available catalog on the server, without downloading it.
-      const surprise = await fetchSurpriseEvents(controller.signal);
+      const sampled = await fetchSurpriseEvents(controller.signal, {
+        categories: respectPreferences ? preferredCategories : [],
+        maxPrice: selectedBudget.maxAmount ?? undefined, limit: 15,
+      });
       if (!mounted.current || controller.signal.aborted) return;
-      rememberEvents(surprise);
-      setActivePlan(sortChronologically(surprise));
-      setPlanTitle('AI Discovery Itinerary');
-      setSelectedSavedId(null); // Clear active saved card highlight for a fresh surprise plan.
-      setPlanGenerated(true);
+      const constrained = applySmartConstraints(sampled);
+      if (!constrained.length) {
+        Alert.alert('No Matching Events', 'No available events match your categories and budget. Try changing your choices.');
+        return;
+      }
+      const outcome = await generateSurprisePlan(constrained, MAPS_API_KEY, FEASIBILITY_POLICY, 4, null, controller.signal);
+      if (!mounted.current || controller.signal.aborted) return;
+      commitGeneratedPlan(outcome, selectedBudget.maxAmount === null ? 'AI Discovery Itinerary' : 'AI Discovery (' + selectedBudget.label + ')');
     } catch {
-      if (mounted.current && !controller.signal.aborted) Alert.alert('Plan unavailable', 'New outings could not be loaded. Please try again.');
+      if (mounted.current && !controller.signal.aborted) Alert.alert('Plan unavailable', 'New outings could not be loaded or checked. Please try again.');
     } finally {
       actionInFlight.current = false;
       if (mounted.current) setIsSurpriseLoading(false);
@@ -248,6 +355,8 @@ export function ItineraryScreen({ events: plannedEvents, onOpenEvent }: { events
 
   // Displays the selected saved itinerary in the timeline view and highlights its card.
   const handleSelectSavedItinerary = (item: SavedItinerary) => {
+    if (actionInFlight.current) return;
+    setRouteChecked(false); setCheckedSignature(''); setAllFeasible(true);
     const resolvedEvents = resolveSavedEvents(item);
     setActivePlan(sortChronologically(resolvedEvents));
     setPlanTitle(item.title);
@@ -255,15 +364,21 @@ export function ItineraryScreen({ events: plannedEvents, onOpenEvent }: { events
     setPlanGenerated(true);
   };
 
-  const isDark = theme === 'dark';
   const currentDisplayList = sortChronologically(planGenerated ? availablePlan(activePlan) : savedOutings);
   const isBusyAction = isBulkRsvping || isSavingPlan || isExportingCalendar || isSharingPlan ||
     isSmartLoading || isSurpriseLoading || selectionsSavingEventIds.length > 0;
 
   const resetPlan = () => {
+    if (actionInFlight.current) return;
+    setRouteChecked(false); setCheckedSignature(''); setAllFeasible(true);
     setPlanGenerated(false); setActivePlan(savedOutings);
     setPlanTitle('Saved Outings'); setSelectedSavedId(null);
   };
+
+  const currentSignature = planSignature(currentDisplayList);
+  const routeIsCurrent = routeChecked && checkedSignature === currentSignature;
+  const mapsUrl = routeIsCurrent ? buildFullPlanMapsUrl(currentDisplayList, FEASIBILITY_POLICY.travelMode, null) : null;
+  const hasSavedPreferences = preferredCategories.length > 0;
 
   // Group events by date string
   const groupedByDate = currentDisplayList.reduce((acc: { [key: string]: EventItem[] }, event) => {
@@ -292,8 +407,70 @@ export function ItineraryScreen({ events: plannedEvents, onOpenEvent }: { events
 
           <AppText style={[styles.assistantTitle, { color: colors.text }]}>Find what's happening NearMe</AppText>
           <AppText style={[styles.assistantBody, { color: colors.muted }]}>
-            Generate a smart chronological timeline from your saved items, or hit Surprise Me to instantly discover a 1-2 day local adventure.
+            Generate a smart chronological timeline from your saved items, or hit Surprise Me to instantly discover a 1-2 day local adventure. Use your saved preferences and budget limit to guide either plan.
           </AppText>
+
+          {/* Budget Limit Selector */}
+          <View style={styles.budgetSection}>
+            <AppText style={[styles.selectorLabel, { color: colors.muted }]}>BUDGET LIMIT</AppText>
+            <View style={styles.budgetRow}>
+              {BUDGET_OPTIONS.map(option => {
+                const isSelected = option.id === selectedBudgetId;
+                return (
+                  <TouchableOpacity
+                    key={option.id}
+                    style={[
+                      styles.budgetChip,
+                      {
+                        backgroundColor: isSelected ? colors.primary : colors.background,
+                        borderColor: isSelected ? colors.primary : colors.border,
+                      },
+                    ]}
+                    activeOpacity={0.8}
+                    disabled={isBusyAction}
+                    accessibilityRole="button" accessibilityState={{ selected: isSelected, disabled: isBusyAction }}
+                    onPress={() => setSelectedBudgetId(option.id)}
+                  >
+                    <AppText
+                      style={[
+                        styles.budgetChipText,
+                        { color: isSelected ? '#FFFFFF' : colors.text },
+                      ]}
+                    >
+                      {option.label}
+                    </AppText>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </View>
+
+          {/* Saved preferences are shared with Settings and first-login setup. */}
+          {hasSavedPreferences && (
+            <TouchableOpacity
+              style={styles.prefToggleRow}
+              activeOpacity={0.8}
+              disabled={isBusyAction}
+              accessibilityRole="checkbox" accessibilityState={{ checked: respectPreferences, disabled: isBusyAction }}
+              onPress={() => setRespectPreferences(prev => !prev)}
+            >
+              <Ionicons
+                name={respectPreferences ? 'checkbox' : 'square-outline'}
+                size={18}
+                color={respectPreferences ? colors.primary : colors.muted}
+              />
+              <AppText style={[styles.prefToggleText, { color: colors.text }]}>
+                Use my preferences ({preferredCategories.join(', ')})
+              </AppText>
+            </TouchableOpacity>
+          )}
+
+          {preferencesError && <View>
+            <FieldError message={preferencesError} />
+            <TouchableOpacity accessibilityRole="button" onPress={() => { void refreshPreferences(); }} disabled={isBusyAction}>
+              <AppText style={{ color: colors.primary }}>Retry preferences</AppText>
+            </TouchableOpacity>
+          </View>}
 
           <View style={styles.actionRow}>
             <TouchableOpacity
@@ -301,8 +478,8 @@ export function ItineraryScreen({ events: plannedEvents, onOpenEvent }: { events
               activeOpacity={0.85}
               accessibilityRole="button"
               accessibilityLabel="Smart Plan: sort saved events in time order"
-              onPress={handleGenerateSmartPlan}
-              disabled={isSmartLoading || isSurpriseLoading}
+              onPress={() => { void handleGenerateSmartPlan(); }}
+              disabled={isBusyAction || (respectPreferences && preferencesLoading && !preferences)}
             >
               {isSmartLoading ? (
                 <ActivityIndicator color="#FFFFFF" size="small" />
@@ -319,8 +496,8 @@ export function ItineraryScreen({ events: plannedEvents, onOpenEvent }: { events
               activeOpacity={0.8}
               accessibilityRole="button"
               accessibilityLabel="Surprise Me: discover available events"
-              onPress={handleSurprisePlan}
-              disabled={isSmartLoading || isSurpriseLoading}
+              onPress={() => { void handleSurprisePlan(); }}
+              disabled={isBusyAction || (respectPreferences && preferencesLoading && !preferences)}
             >
               {isSurpriseLoading ? (
                 <ActivityIndicator color={colors.primary} size="small" />
@@ -373,6 +550,24 @@ export function ItineraryScreen({ events: plannedEvents, onOpenEvent }: { events
             onAddToCalendar={() => { void handleAddToCalendar(currentDisplayList); }}
           />
 
+          {mapsUrl && (
+            <TouchableOpacity
+              style={[styles.mapsButton, { backgroundColor: colors.surface, borderColor: colors.primary }]}
+              activeOpacity={0.85}
+              accessibilityRole="button"
+              onPress={() => {
+                void Linking.openURL(mapsUrl).catch(() => {
+                  Alert.alert('Maps Error', 'Could not open Google Maps.');
+                });
+              }}
+            >
+              <Ionicons name="navigate-outline" size={16} color={colors.primary} />
+              <AppText style={[styles.mapsButtonText, { color: colors.primary }]}>
+                {allFeasible ? 'View Entire Plan in Maps' : 'View Plan in Maps (Some Tight Legs)'}
+              </AppText>
+            </TouchableOpacity>
+          )}
+
           {Object.entries(groupedByDate).map(([dateStr, dateEvents]) => (
             <View key={dateStr} style={styles.dateSection}>
               {/* Premium Date Header Banner */}
@@ -395,7 +590,10 @@ export function ItineraryScreen({ events: plannedEvents, onOpenEvent }: { events
                     {index < arr.length - 1 && <View style={[styles.line, { backgroundColor: colors.border }]} />}
                   </View>
                   <View style={styles.eventWrapper}>
-                    {/* EventCard already displays this event's date and time. */}
+                    <View style={styles.timeBadgeRow}>
+                      <Ionicons name="time" size={13} color={colors.primary} />
+                      <AppText style={[styles.time, { color: colors.primary }]}>{event.time}</AppText>
+                    </View>
                     <EventCard event={event} horizontal onPress={() => onOpenEvent(event)} />
                   </View>
                 </View>
@@ -431,77 +629,48 @@ export function ItineraryScreen({ events: plannedEvents, onOpenEvent }: { events
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 20, flexGrow: 1 },
   storageLoading: { marginBottom: 8 },
   storageNotice: { marginBottom: 10 },
+  resetText: { fontSize: 11, fontWeight: '700' },
+  content: { padding: 16, paddingBottom: 24, flexGrow: 1 },
   assistantCard: { borderRadius: 14, borderWidth: 1, padding: 14, marginBottom: 22 },
   assistantHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 },
   assistantEyebrow: { fontSize: 10, fontWeight: '900', letterSpacing: 0.6 },
   assistantTitle: { fontSize: 13, fontWeight: '800', marginBottom: 3 },
-  assistantBody: { fontSize: 12, lineHeight: 17, marginBottom: 14 },
+  assistantBody: { fontSize: 12, lineHeight: 17, marginBottom: 12 },
+  budgetSection: { marginBottom: 12 },
+  selectorLabel: { fontSize: 10, fontWeight: '800', letterSpacing: 0.6, marginBottom: 6 },
+  budgetRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  budgetChip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16, borderWidth: 1 },
+  budgetChipText: { fontSize: 12, fontWeight: '700' },
+  prefToggleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 14 },
+  prefToggleText: { fontSize: 12, fontWeight: '600', flex: 1 },
   actionRow: { flexDirection: 'row', gap: 10 },
-  primaryActionBtn: {
-    flex: 1,
-    minWidth: 0,
-    paddingHorizontal: 6,
-    minHeight: 44,
-    borderRadius: 10,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-  },
-  primaryActionText: { color: '#FFFFFF', fontWeight: '800', fontSize: 13, paddingVertical: 8, flexShrink: 1, textAlign: 'center' },
-  secondaryActionBtn: {
-    flex: 1,
-    minWidth: 0,
-    minHeight: 44,
-    paddingHorizontal: 8,
-    borderRadius: 10,
-    borderWidth: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-  },
-  secondaryActionText: { fontWeight: '800', fontSize: 13, paddingVertical: 8, flexShrink: 1, textAlign: 'center' },
-  timelineContainer: { marginTop: 0 },
-  timelineHeaderRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginBottom: 8 },
+  primaryActionBtn: { flex: 1, height: 42, borderRadius: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  primaryActionText: { color: '#FFFFFF', fontWeight: '800', fontSize: 13 },
+  secondaryActionBtn: { flex: 1, height: 42, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  secondaryActionText: { fontWeight: '800', fontSize: 13 },
+  timelineContainer: { marginTop: 4 },
+  timelineHeaderRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginBottom: 16 },
   statusDotLive: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#10B981' },
   timelineHeaderLabel: { fontSize: 11, fontWeight: '900', letterSpacing: 0.8, flex: 1 },
-  resetText: { fontSize: 11, fontWeight: '700' },
-  dateSection: { marginBottom: 10 },
-  dateBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    borderRadius: 10,
-    borderWidth: 1,
-    marginBottom: 8,
-  },
-  dateIconBox: {
-    width: 22,
-    height: 22,
-    borderRadius: 6,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  dateBannerText: { fontSize: 12, fontWeight: '800', flex: 1 },
-  eventCountPill: {
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 8,
-  },
+  mapsButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 40, borderRadius: 10, borderWidth: 1, marginBottom: 14 },
+  mapsButtonText: { fontSize: 12, fontWeight: '800' },
+  dateSection: { marginBottom: 20 },
+  dateBanner: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, marginBottom: 12, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.03, shadowRadius: 4, elevation: 1 },
+  dateIconBox: { width: 28, height: 28, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  dateBannerText: { fontSize: 13, fontWeight: '900', flex: 1 },
+  eventCountPill: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8 },
   eventCountText: { fontSize: 11, fontWeight: '800' },
-  row: { flexDirection: 'row', gap: 8 },
-  timeline: { width: 12, alignItems: 'center' },
-  dot: { width: 10, height: 10, borderRadius: 5, marginTop: 14, borderWidth: 2, borderColor: '#FFFFFF' },
+  row: { flexDirection: 'row', gap: 14, marginBottom: 4 },
+  timeline: { width: 16, alignItems: 'center' },
+  dot: { width: 12, height: 12, borderRadius: 6, marginTop: 14, borderWidth: 2, borderColor: '#FFFFFF' },
   line: { width: 2.5, flex: 1, marginTop: 6, marginBottom: -6 },
-  eventWrapper: { flex: 1, minWidth: 0 },
-  emptyContainer: { alignItems: 'center', justifyContent: 'center', paddingVertical: 32, paddingHorizontal: 16 },
-  emptyIconCircle: { width: 48, height: 48, borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
+  eventWrapper: { flex: 1, marginBottom: 14 },
+  timeBadgeRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginBottom: 6, marginTop: 10 },
+  time: { fontSize: 12, fontWeight: '800', letterSpacing: 0.3 },
+  emptyContainer: { alignItems: 'center', justifyContent: 'center', paddingVertical: 60, paddingHorizontal: 20 },
+  emptyIconCircle: { width: 64, height: 64, borderRadius: 20, borderWidth: 1, alignItems: 'center', justifyContent: 'center', marginBottom: 16 },
   emptyTitle: { fontWeight: '900', fontSize: 18, marginBottom: 6 },
   emptyText: { lineHeight: 20, textAlign: 'center' },
 });

@@ -21,5 +21,5 @@ module.exports = {
   searchEvents: readAction(req => discovery.searchEvents(req.query, apiBaseUrl(req), req.userId)),
   selectedUpcomingEvents: readAction(req => discovery.selectedUpcomingEvents(getAuthContext(req), apiBaseUrl(req))),
   lookupEvents: readAction(req => discovery.lookupEvents(req.query, apiBaseUrl(req), req.userId)),
-  surpriseEvents: readAction(req => discovery.surpriseEvents(apiBaseUrl(req), req.userId)),
+  surpriseEvents: readAction(req => discovery.surpriseEvents(apiBaseUrl(req), req.userId, req.query)),
 };

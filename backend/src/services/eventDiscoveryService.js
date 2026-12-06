@@ -230,13 +230,22 @@ async function lookupEvents(input = {}, baseUrl, viewerId) {
   });
 }
 
-async function surpriseEvents(baseUrl, viewerId) {
-  const viewer = objectId(viewerId);
+async function surpriseEvents(baseUrl, viewerId, input = {}) {
+  if (!input || typeof input !== 'object' || Array.isArray(input) ||
+      Object.keys(input).some(key => !['categories', 'maxPrice', 'limit'].includes(key))) {
+    throw inputError('Submit supported surprise event filters.');
+  }
+  const filters = parseSearch(input, viewerId);
+  // Older callers still receive five events. Planners can request a bounded
+  // 10–15 candidate pool, with preferences and per-event budget applied before
+  // sampling rather than filtering an unrelated random sample on the device.
+  const size = scalar(input.limit, 'limit') ? filters.limit : 5;
+  const match = searchFilter(filters, new Date());
   return withEventSnapshot(undefined, async session => {
     const rows = await Event.aggregate([
-      { $match: availableFilter(new Date()) }, ...hostStages(), { $sample: { size: 5 } },
+      { $match: match }, ...hostStages(), { $sample: { size } },
     ]).session(session);
-    return { events: await eventItems(rows, baseUrl, session, viewer) };
+    return { events: await eventItems(rows, baseUrl, session, filters.viewer) };
   });
 }
 
