@@ -15,6 +15,7 @@ export interface SubscribedCity extends CitySuggestion {
 
 export interface PreferencesResponse {
   categories: string[];
+  onboarding?: { required: boolean; completedAt: string | null; skipped: boolean };
   preferences: {
     categories: Record<string, boolean>;
     cities: SubscribedCity[];
@@ -67,6 +68,11 @@ export async function fetchPreferences(signal?: AbortSignal): Promise<Preference
 
 export async function updatePreferences(changes: PreferencesUpdate): Promise<PreferencesResponse> {
   const { data } = await api.patch<PreferencesResponse>('/settings/preferences', changes);
+  return data;
+}
+
+export async function completePreferenceOnboarding(input: PreferencesUpdate & { skip: boolean }): Promise<PreferencesResponse> {
+  const { data } = await api.post<PreferencesResponse>('/settings/preferences/onboarding', input);
   return data;
 }
 

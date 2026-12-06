@@ -1,15 +1,21 @@
 
-import { useMemo } from 'react';
-import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { EventItem } from '../../data/events';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
+import { EventItem, eventCategories } from '../../data/events';
 import { ScreenHeader } from '../../components/ScreenHeader';
 import { useTheme } from '../../context/ThemeContext';
 import { NotificationBell } from '../../components/NotificationBell';
 import { EventCard } from '../../components/EventCard';
 import { MostPopularEventCard } from '../../components/MostPopularEventCard';
+import { CategoryBoxes } from '../../components/CategoryBoxes';
+import { AppButton } from '../../components/AppButton';
+import { FieldError } from '../../components/FieldError';
+import { fetchEventPage } from '../../api/eventDiscovery';
+import { usePreferences } from '../../context/PreferencesContext';
+import { isAvailableEvent } from '../../utils/eventAvailability';
 
 export function HomeScreen({
-  events,
   interestedEvents,
   onOpenEvent,
   onSeeAll,
@@ -25,6 +31,54 @@ export function HomeScreen({
 }) {
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
+  const { preferences, loading: preferencesLoading, error: preferencesError, refreshPreferences } = usePreferences();
+  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  const [recommendedEvents, setRecommendedEvents] = useState<EventItem[]>([]);
+  const [recommendationsLoading, setRecommendationsLoading] = useState(true);
+  const [recommendationsError, setRecommendationsError] = useState<string | null>(null);
+  const [recommendationsAttempt, setRecommendationsAttempt] = useState(0);
+  const [recommendationsNow, setRecommendationsNow] = useState(Date.now());
+  const appliedPreferenceKey = useRef<string | null>(null);
+  const preferenceKey = preferences ? JSON.stringify(eventCategories.filter(category => preferences.preferences.categories[category])) : null;
+  const categoryKey = [...selectedCategories].sort().join(',');
+
+  // Apply saved defaults on first load or after a real settings change. Visiting
+  // Home again does not overwrite the temporary choices made on this screen.
+  useEffect(() => {
+    if (preferenceKey === null || appliedPreferenceKey.current === preferenceKey) return;
+    appliedPreferenceKey.current = preferenceKey;
+    setSelectedCategories(JSON.parse(preferenceKey) as string[]);
+  }, [preferenceKey]);
+
+  useFocusEffect(useCallback(() => { void refreshPreferences(); }, [refreshPreferences]));
+
+  useFocusEffect(useCallback(() => {
+    const controller = new AbortController();
+    let active = true;
+    if (preferencesLoading && !preferences) return () => { active = false; controller.abort(); };
+    setRecommendationsLoading(true);
+    setRecommendationsError(null);
+    setRecommendedEvents([]);
+    void fetchEventPage({ categories: categoryKey ? categoryKey.split(',') : [], limit: 12 }, controller.signal)
+      .then(page => { if (active) setRecommendedEvents(page.events.slice(0, 4)); })
+      .catch(() => {
+        if (active && !controller.signal.aborted) setRecommendationsError('Unable to load recommendations. Please try again.');
+      })
+      .finally(() => { if (active) setRecommendationsLoading(false); });
+    return () => { active = false; controller.abort(); };
+  }, [categoryKey, Boolean(preferences), recommendationsAttempt]));
+
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const update = () => {
+      const now = Date.now();
+      setRecommendationsNow(now);
+      const ends = recommendedEvents.map(event => Date.parse(event.endsAt)).filter(end => end > now);
+      if (ends.length) timer = setTimeout(update, Math.min(60000, Math.max(1, Math.min(...ends) - now + 1)));
+    };
+    update();
+    return () => { if (timer) clearTimeout(timer); };
+  }, [recommendedEvents]);
 
   const nextEvent = useMemo(() => {
     const now = Date.now();
@@ -71,7 +125,7 @@ export function HomeScreen({
     return null;
   }, [hostedEvents]);
 
-  const topPicks = events.slice(0, 4);
+  const topPicks = recommendedEvents.filter(event => isAvailableEvent(event, Math.max(recommendationsNow, Date.now())));
   const featuredWidth = Math.min(320, Math.max(220, width - 48));
 
   return (
@@ -129,6 +183,25 @@ export function HomeScreen({
         </Text>
       </View>
 
+      <View style={styles.categorySection}>
+        <Text style={[styles.categoryLabel, { color: colors.text }]}>Event categories</Text>
+        <Text style={[styles.categoryHint, { color: colors.muted }]}>Start with your preferences, or choose categories for these recommendations.</Text>
+        <CategoryBoxes categories={eventCategories} selected={selectedCategories} onChange={setSelectedCategories}
+          disabled={preferencesLoading && !preferences} />
+        {preferencesError && <View>
+          <FieldError message={preferencesError} />
+          <AppButton title="Reload preferences" variant="quiet" alignment="left" minHeight={40}
+            onPress={() => { void refreshPreferences(); }} />
+        </View>}
+      </View>
+
+      {recommendationsLoading && <ActivityIndicator color={colors.primary} style={styles.recommendationsLoading} />}
+      {recommendationsError && <View>
+        <FieldError message={recommendationsError} />
+        <AppButton title="Retry recommendations" variant="quiet" alignment="left" minHeight={40}
+          onPress={() => setRecommendationsAttempt(value => value + 1)} />
+      </View>}
+
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -141,9 +214,9 @@ export function HomeScreen({
         ))}
       </ScrollView>
 
-      {!topPicks.length && (
+      {!recommendationsLoading && !recommendationsError && !topPicks.length && (
         <Text style={{ color: colors.muted }}>
-          No events available right now.
+          {selectedCategories.length ? 'No events match these categories right now. Choose All to explore more.' : 'No events available right now.'}
         </Text>
       )}
 
@@ -204,6 +277,10 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingBottom: 8
   },
+  categorySection: { gap: 8, marginBottom: 10 },
+  categoryLabel: { fontSize: 13, fontWeight: '700' },
+  categoryHint: { fontSize: 12, lineHeight: 17 },
+  recommendationsLoading: { marginBottom: 10 },
   detailsLink: {
     fontSize: 11,
     fontWeight: '800',

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, AppState, Pressable, StyleSheet, Text, View } from 'react-native';
 import { isAxiosError } from 'axios';
@@ -16,8 +16,10 @@ import { EventsProvider, useEvents } from '../context/EventsContext';
 import { NotificationsProvider } from '../context/NotificationsContext';
 import type { NotificationAction } from '../api/notifications';
 import { UserDataProvider, useUserData } from '../context/UserDataContext';
+import { PreferencesProvider } from '../context/PreferencesContext';
+import { PreferenceOnboardingGate } from '../components/PreferenceOnboardingGate';
 
-import { fetchEvent } from '../api/events';
+import { fetchEvent, reuseEventDraft } from '../api/events';
 import type { EventItem } from '../data/events';
 import type { StoreItem as SampleStoreItem } from '../data/stores';
 
@@ -384,6 +386,35 @@ function EventHostDetailsRoute({ route, navigation }: NativeStackScreenProps<Roo
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [reusing, setReusing] = useState(false);
+  const [reuseError, setReuseError] = useState<string | null>(null);
+  const [reusedDraft, setReusedDraft] = useState<EventItem | null>(null);
+  const reusePending = useRef(false);
+  const reuseAlive = useRef(true);
+  useEffect(() => {
+    reuseAlive.current = true;
+    return () => { reuseAlive.current = false; };
+  }, []);
+  useEffect(() => {
+    if (!reusedDraft || reusing) return;
+    setReusedDraft(null);
+    navigation.navigate('EditEvent', { eventId: reusedDraft.id });
+  }, [reusedDraft, reusing, navigation]);
+
+  const handleReuse = async () => {
+    if (!event || reusePending.current) return;
+    reusePending.current = true; setReusing(true); setReuseError(null);
+    try {
+      const copy = await reuseEventDraft(event.id);
+      if (!reuseAlive.current) return;
+      addCreatedEvent(copy); setReusedDraft(copy);
+    } catch {
+      if (reuseAlive.current) setReuseError('Your draft copy could not be created. Please try again.');
+    } finally {
+      reusePending.current = false;
+      if (reuseAlive.current) setReusing(false);
+    }
+  };
 
   useFocusEffect(useCallback(() => {
     let active = true;
@@ -455,6 +486,9 @@ function EventHostDetailsRoute({ route, navigation }: NativeStackScreenProps<Roo
       event={event}
       onEditEvent={() => navigation.navigate('EditEvent', { eventId: event.id })}
       onRescheduleEvent={() => navigation.navigate('RescheduleEvent', { eventId: event.id })}
+      onReuseEvent={() => { void handleReuse(); }}
+      reusing={reusing}
+      reuseError={reuseError}
       onChanged={saved => { setEvent(saved); addCreatedEvent(saved); void refreshEvents(); setAttempt(current => current + 1); }}
       onBack={goBack}
       onRefresh={() => setAttempt(current => current + 1)}
@@ -546,13 +580,17 @@ function RootNavigator() {
 
 export function AppNavigator() {
   return (
-    <EventsProvider>
-      <UserDataProvider>
-        <NotificationsProvider>
-          <RootNavigator />
-        </NotificationsProvider>
-      </UserDataProvider>
-    </EventsProvider>
+    <PreferencesProvider>
+      <PreferenceOnboardingGate>
+        <EventsProvider>
+          <UserDataProvider>
+            <NotificationsProvider>
+              <RootNavigator />
+            </NotificationsProvider>
+          </UserDataProvider>
+        </EventsProvider>
+      </PreferenceOnboardingGate>
+    </PreferencesProvider>
   );
 }
 

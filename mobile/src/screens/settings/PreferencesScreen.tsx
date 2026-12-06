@@ -5,11 +5,13 @@ import { ScreenHeader } from '../../components/ScreenHeader';
 import { AppButton } from '../../components/AppButton';
 import { CategoryPickerField } from '../../components/CategoryPickerField';
 import { useTheme } from '../../context/ThemeContext';
-import { fetchPreferences, searchSettingsCities, settingsErrorMessage, updatePreferences } from '../../api/settings';
+import { usePreferences } from '../../context/PreferencesContext';
+import { completePreferenceOnboarding, fetchPreferences, searchSettingsCities, settingsErrorMessage, updatePreferences } from '../../api/settings';
 import type { CitySuggestion, PreferencesResponse, SubscribedCity } from '../../api/settings';
 
-export function PreferencesScreen({ navigation }: any) {
+export function PreferencesScreen({ navigation, onboarding = false }: { navigation?: { goBack: () => void }; onboarding?: boolean }) {
   const { colors, theme } = useTheme();
+  const { applyPreferences } = usePreferences();
   const errorColor = theme === 'dark' ? '#FF8A80' : '#C62828';
   const [availableCategories, setAvailableCategories] = useState<string[]>([]);
   const [categories, setCategories] = useState<Record<string, boolean>>({});
@@ -112,10 +114,12 @@ export function PreferencesScreen({ navigation }: any) {
     setIsSaving(true); setSaveError(null); setSaved(false);
     const version = viewVersion.current;
     // Metadata comes back canonicalized by the server; only IDs and flags are sent.
-    const request = updatePreferences({ categories: { ...categories }, cities: cities.map(city => ({ placeId: city.placeId, subscribed: city.subscribed })) });
+    const choices = { categories: { ...categories }, cities: cities.map(city => ({ placeId: city.placeId, subscribed: city.subscribed })) };
+    const request = onboarding ? completePreferenceOnboarding({ ...choices, skip: false }) : updatePreferences(choices);
     pendingSave.current = request;
     try {
       const response = await request;
+      applyPreferences(response);
       if (viewVersion.current !== version) return;
       applyResponse(response); editQuery(''); setSaved(true);
     } catch (error: unknown) {
@@ -126,10 +130,26 @@ export function PreferencesScreen({ navigation }: any) {
     }
   }
 
+  async function handleSkip() {
+    if (!onboarding || isLoading || isSaving || pendingSave.current) return;
+    setIsSaving(true); setSaveError(null);
+    const version = viewVersion.current;
+    const request = completePreferenceOnboarding({ skip: true });
+    pendingSave.current = request;
+    try { applyPreferences(await request); }
+    catch (reason) {
+      if (viewVersion.current === version) setSaveError(settingsErrorMessage(reason, 'Setup could not be skipped. Please try again.'));
+    } finally {
+      if (pendingSave.current === request) pendingSave.current = null;
+      if (viewVersion.current === version) setIsSaving(false);
+    }
+  }
+
   return (
     <ScrollView contentContainerStyle={[styles.content, { backgroundColor: colors.background }]} keyboardShouldPersistTaps="handled">
-      <AppButton title="‹ Back to Settings" variant="quiet" alignment="left" onPress={() => navigation.goBack()} disabled={isSaving} style={styles.backButton} />
-      <ScreenHeader title="My Preferences" subtitle="Choose the categories and cities you want to follow." />
+      {!onboarding && <AppButton title="‹ Back to Settings" variant="quiet" alignment="left" onPress={() => navigation?.goBack()} disabled={isSaving} style={styles.backButton} />}
+      <ScreenHeader title={onboarding ? 'Make Near Me yours' : 'My Preferences'}
+        subtitle={onboarding ? 'Choose event categories and cities you enjoy. You can change these later in Settings.' : 'Choose the categories and cities you want to follow.'} />
       {isLoading ? <View style={styles.status}><ActivityIndicator color={colors.primary} /><Text style={[styles.note, { color: colors.muted }]}>Loading your preferences...</Text></View> : loadError ? (
         <View style={styles.status}><Text accessibilityRole="alert" style={[styles.note, { color: errorColor }]}>{loadError}</Text><AppButton title="Retry" onPress={() => setLoadAttempt(current => current + 1)} /></View>
       ) : (
@@ -169,7 +189,8 @@ export function PreferencesScreen({ navigation }: any) {
           {saveError && <Text accessibilityRole="alert" style={[styles.feedback, { color: errorColor }]}>{saveError}</Text>}
           {saved && <Text accessibilityLiveRegion="polite" style={[styles.feedback, { color: colors.primary }]}>Your preferences have been saved.</Text>}
           {isSaving && <ActivityIndicator color={colors.primary} style={styles.searchIndicator} />}
-          <AppButton title={isSaving ? 'Saving...' : 'Save Changes'} onPress={handleSave} disabled={isSaving} style={styles.saveButton} />
+          <AppButton title={isSaving ? 'Saving...' : onboarding ? 'Save and Continue' : 'Save Changes'} onPress={handleSave} disabled={isSaving} style={styles.saveButton} />
+          {onboarding && <AppButton title="Skip for now" variant="quiet" onPress={() => void handleSkip()} disabled={isSaving} />}
         </>
       )}
     </ScrollView>

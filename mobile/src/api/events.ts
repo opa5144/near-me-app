@@ -35,7 +35,8 @@ export function normalizeEvent(event: ApiEventItem): EventItem {
   return { ...fields, useTickets: event.useTickets === true, categories: normalizeEventCategories(event.categories, category), date: event.startsAt ? formatEventDate(event.startsAt, event.timeZone) : '' };
 }
 
-// Home/Search share this public list; the backend formats each EventItem response.
+// Compatibility helper for the original public list. Current discovery screens
+// use bounded eventDiscovery requests rather than downloading this full list.
 export async function fetchEvents(): Promise<EventItem[]> {
   const response = await api.get<{ events: ApiEventItem[] }>('/events');
   return response.data.events.map(normalizeEvent);
@@ -69,6 +70,12 @@ export async function updateEvent(id: string, input: UpdateEventRequest): Promis
 export async function createEventDraft(input: UpdateEventRequest): Promise<EventItem> {
   const response = await api.post<{ event: ApiEventItem }>('/events/drafts', input, { timeout: 30000 });
   return normalizeEvent(response.data.event);
+}
+
+// Reusing creates a separate private draft; the source and its audience remain.
+export async function reuseEventDraft(id: string): Promise<EventItem> {
+  const { data } = await api.post<{ event: ApiEventItem }>('/events/' + encodeURIComponent(id) + '/reuse', {}, { timeout: 30000 });
+  return normalizeEvent(data.event);
 }
 
 export async function saveEventDraft(id: string, input: UpdateEventRequest): Promise<EventItem> {

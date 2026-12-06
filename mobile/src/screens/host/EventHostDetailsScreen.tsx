@@ -19,10 +19,13 @@ import { CheckInOverlay } from '../../components/CheckInOverlay';
 import type { CheckInResponse } from '../../api/tickets';
 
 // Host details screen modeled after EventDetailsScreen, adding analytics and host management actions.
-export function EventHostDetailsScreen({ event, onEditEvent, onRescheduleEvent, onChanged, onBack, onRefresh, refreshing, refreshError, ratingRefreshKey }: {
+export function EventHostDetailsScreen({ event, onEditEvent, onRescheduleEvent, onReuseEvent, reusing = false, reuseError, onChanged, onBack, onRefresh, refreshing, refreshError, ratingRefreshKey }: {
   event: EventItem;
   onEditEvent: () => void;
   onRescheduleEvent: () => void;
+  onReuseEvent?: () => void;
+  reusing?: boolean;
+  reuseError?: string | null;
   onChanged: (event: EventItem) => void;
   onBack: () => void;
   onRefresh: () => void;
@@ -43,7 +46,7 @@ export function EventHostDetailsScreen({ event, onEditEvent, onRescheduleEvent, 
   const [checkInBusy, setCheckInBusy] = useState(false);
   const [checkedInCount, setCheckedInCount] = useState(event.checkedInCount ?? 0);
   const [scanNow, setScanNow] = useState(Date.now());
-  usePreventRemove(changing || checkInBusy, () => {});
+  usePreventRemove(changing || checkInBusy || reusing, () => {});
   const changingRef = useRef(false);
   const mounted = useRef(true);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
@@ -144,7 +147,7 @@ export function EventHostDetailsScreen({ event, onEditEvent, onRescheduleEvent, 
         tintColor={colors.primary} colors={[colors.primary]} />}>
       {/* Top Header Bar with Back Link, In-App Invite & Share Button */}
       <View style={styles.topBar}>
-        <AppText onPress={onBack} style={[styles.back, { color: colors.primary }]}>‹  Back to dashboard</AppText>
+        <AppText onPress={() => { if (!reusing) onBack(); }} style={[styles.back, { color: colors.primary }]}>‹  Back to dashboard</AppText>
         {!isDraft && <View style={styles.topBarActions}>
           <Pressable
             onPress={() => setShowInviteModal(true)}
@@ -247,13 +250,19 @@ export function EventHostDetailsScreen({ event, onEditEvent, onRescheduleEvent, 
       {/* Host Action Control */}
       {!readOnly && <Pressable
         onPress={onEditEvent}
-        disabled={changing || refreshing}
+        disabled={changing || refreshing || reusing}
         style={[styles.editButton, { backgroundColor: colors.primary }]}>
         <Ionicons name="create-outline" size={18} color="#FFFFFF" />
         <AppText style={styles.editButtonText}>{isDraft ? 'Edit Draft / Publish' : 'Edit Event Details'}</AppText>
       </Pressable>}
       {hasEnded && !cancelled && !archived && !isDraft && <AppButton title="Reschedule as New Event" onPress={onRescheduleEvent}
         style={{ marginTop: 10, marginBottom: 8 }} disabled={refreshing} />}
+      {(archived || cancelled || isDraft) && onReuseEvent && <AppButton
+        title={reusing ? 'Creating draft copy...' : 'Reuse as New Draft'}
+        variant="secondary" onPress={onReuseEvent}
+        disabled={changing || refreshing || reusing}
+        style={{ marginTop: 10, marginBottom: 8 }} />}
+      {(archived || cancelled || isDraft) && <FieldError message={reuseError} />}
       {!readOnly && !isDraft && <View style={{ flexDirection: 'row', gap: 8, marginBottom: 8 }}>
         <AppButton title={changing ? 'Updating...' : 'Archive Event'} variant="secondary" onPress={() => confirmLifecycle('archive')} disabled={changing || refreshing} style={{ flex: 1 }} />
         <AppButton title="Cancel Event" variant="secondary" onPress={() => confirmLifecycle('cancel')} disabled={changing || refreshing} style={{ flex: 1 }} />

@@ -27,6 +27,11 @@ async function preferencesResponse(preferences, known) {
       categories: plainCategories(preferences?.categories),
       cities: await displayCities(preferences?.cities ?? [], known),
     },
+    onboarding: {
+      required: Boolean(preferences?.onboardingRequired && !preferences?.onboardingCompletedAt),
+      completedAt: preferences?.onboardingCompletedAt || null,
+      skipped: Boolean(preferences?.onboardingSkipped),
+    },
   };
 }
 
@@ -42,8 +47,8 @@ async function getPreferences(auth) {
   return preferencesResponse(preferences);
 }
 
-async function updatePreferences(auth, body) {
-  if (!objectBody(body) || !Object.keys(body).length || Object.keys(body).some(key => !['categories', 'cities'].includes(key))) {
+async function persistPreferences(auth, body, { onboarding = false, skip = false } = {}) {
+  if (!objectBody(body) || (!onboarding && !Object.keys(body).length) || Object.keys(body).some(key => !['categories', 'cities'].includes(key))) {
     throw new ServiceError(400, 'Submit category or city preferences.');
   }
   if (body.categories !== undefined && (!objectBody(body.categories) || Object.entries(body.categories).some(([key, value]) => !categories.includes(key) || typeof value !== 'boolean'))) {
@@ -69,13 +74,30 @@ async function updatePreferences(auth, body) {
   await UserPreferences.init();
   const saved = await withActiveAccountWrite(auth, [], async session => {
     const current = await UserPreferences.findOne({ userId: auth.userId }).session(session);
+    // Concurrent devices cannot overwrite the first completed/skipped setup.
+    if (onboarding && (!current?.onboardingRequired || current.onboardingCompletedAt)) return current?.toObject() || null;
     const choices = { ...categoryDefaults(), ...plainCategories(current?.categories), ...(body.categories ?? {}) };
     return UserPreferences.findOneAndUpdate({ userId: auth.userId }, { $set: {
       categories: choices,
       cities: body.cities ?? (current?.cities ?? []).map(city => ({ placeId: city.placeId, subscribed: city.subscribed })),
+      ...(onboarding ? { onboardingRequired: false, onboardingCompletedAt: new Date(), onboardingSkipped: skip } : {}),
     } }, { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true, session }).lean();
   });
   return preferencesResponse(saved, known);
+}
+
+async function updatePreferences(auth, body) {
+  return persistPreferences(auth, body);
+}
+
+async function completePreferenceOnboarding(auth, body) {
+  if (!objectBody(body) || typeof body.skip !== 'boolean' ||
+      Object.keys(body).some(key => !['skip', 'categories', 'cities'].includes(key)) ||
+      (body.skip && Object.keys(body).some(key => key !== 'skip'))) {
+    throw new ServiceError(400, 'Choose preferences or skip setup.');
+  }
+  const { skip, ...choices } = body;
+  return persistPreferences(auth, choices, { onboarding: true, skip });
 }
 
 async function notificationResponse(userId, stored) {
@@ -105,4 +127,4 @@ async function updateNotifications(auth, body) {
   return notificationResponse(auth.userId, stored);
 }
 
-module.exports = { getCitySuggestions, getPreferences, updatePreferences, getNotifications, updateNotifications };
+module.exports = { getCitySuggestions, getPreferences, updatePreferences, completePreferenceOnboarding, getNotifications, updateNotifications };

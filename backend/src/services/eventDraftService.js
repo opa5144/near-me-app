@@ -127,4 +127,42 @@ async function rescheduleEvent(auth, id, body, baseUrl) {
   }));
 }
 
-module.exports = { saveDraft, publishDraft, archivePublishedEvent, rescheduleEvent };
+// Reusing an event creates a private template copy. The source and all of its
+// registrations, credentials, ratings and notifications retain their own IDs.
+async function reuseEventDraft(auth, id, body, baseUrl) {
+  requireId(id);
+  const input = body ?? {};
+  if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).length) {
+    throw new ServiceError(400, 'No event details need to be submitted when creating a draft copy.');
+  }
+  return validation(() => withActiveAccountWrite(auth, [], async session => {
+    const source = await findEventById(id, { session });
+    owner(source, auth);
+    if (!['archived', 'cancelled', 'draft'].includes(source.status)) {
+      throw new ServiceError(409, 'Only an archived event or draft can be reused as a new draft.');
+    }
+
+    // An allowlist avoids accidentally copying lifecycle, seed, or future
+    // attendance metadata. An old schedule is deliberately not reused.
+    const details = {};
+    for (const field of ['title', 'description', 'price', 'address', 'place', 'timeZone', 'placeId', 'latitude', 'longitude']) {
+      if (source[field] !== undefined) details[field] = source[field];
+    }
+    details.categories = Array.isArray(source.categories) && source.categories.length
+      ? source.categories : source.category ? [source.category] : [];
+    details.useTickets = source.useTickets === true;
+    const fields = parseDraftEvent(details);
+    const [created] = await ArchivedEvent.create([{
+      ...fields, hostId: auth.userId, sourceEventId: source._id, status: 'draft',
+      startsAt: null, endsAt: null, registrationClosesAt: null,
+      cancelledAt: null, cancellationReason: '', archivedAt: null, archiveReason: '',
+      notificationVersion: 0,
+    }], { session });
+    const event = { ...created.toObject(), storage: 'archived' };
+    await copyResourcePhotos('event', source._id, event._id, session);
+    // Draft creation is private and does not announce a new published event.
+    return response(event, baseUrl, session);
+  }));
+}
+
+module.exports = { saveDraft, publishDraft, archivePublishedEvent, rescheduleEvent, reuseEventDraft };

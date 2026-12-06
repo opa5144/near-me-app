@@ -3,6 +3,7 @@ const mongoose = require('mongoose');
 const User = require('../models/User');
 const UserProfile = require('../models/UserProfile');
 const AccountSecurity = require('../models/AccountSecurity');
+const UserPreferences = require('../models/UserPreferences');
 const { createSession, deleteSession } = require('./sessionService');
 const { beginLoginMfa, completeLoginMfa } = require('./accountSecurity');
 const { withActiveAccountWrite } = require('./activeAccountWrite');
@@ -106,12 +107,14 @@ async function signup(input) {
       throw new ServiceError(400, 'Please correct the highlighted fields.', { errors });
     }
     await User.init();
+    await UserPreferences.init();
     const passwordHash = await argon2.hash(password, { type: argon2.argon2id });
-    // New accounts become usable only when all three authoritative records commit together.
+    // Identity, profile, security, and first-login preferences commit together.
     const user = await mongoose.connection.transaction(async session => {
       const [identity] = await User.create([account], { session });
       await UserProfile.create([{ _id: identity._id, userId: identity._id }], { session });
       await AccountSecurity.create([{ _id: identity._id, userId: identity._id, passwordHash }], { session });
+      await UserPreferences.create([{ userId: identity._id, onboardingRequired: true }], { session });
       return identity;
     });
     return {

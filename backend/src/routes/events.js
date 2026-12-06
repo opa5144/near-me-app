@@ -5,10 +5,16 @@ const controller = require('../controllers/eventController');
 const ratings = require('../controllers/eventRatingController');
 const invites = require('../controllers/eventInviteController');
 const tickets = require('../controllers/ticketController');
+const discovery = require('../controllers/eventDiscoveryController');
+const reuse = require('../controllers/eventReuseController');
 
 const router = express.Router();
 
 router.get('/', optionalAuth, controller.listEvents);
+router.get('/search', optionalAuth, discovery.searchEvents);
+router.get('/selected/upcoming', requireAuth, discovery.selectedUpcomingEvents);
+router.get('/by-ids', optionalAuth, discovery.lookupEvents);
+router.get('/surprise', optionalAuth, discovery.surpriseEvents);
 // Register these before /:id so "mine" and "invites" are never treated as event IDs.
 router.get('/mine', requireAuth, controller.listHostedEvents);
 router.get('/tickets/me', requireAuth, tickets.listTickets);
@@ -31,6 +37,7 @@ router.patch('/:id/draft', requireAuth, controller.updateDraft);
 router.post('/:id/publish', requireAuth, controller.publishDraft);
 router.post('/:id/archive', requireAuth, controller.archiveEvent);
 router.post('/:id/reschedule', requireAuth, controller.rescheduleEvent);
+router.post('/:id/reuse', requireAuth, reuse.reuseDraft);
 router.post('/:id/ticket', requireAuth, tickets.getTicket);
 router.post('/:id/check-in', requireAuth, tickets.checkIn);
 

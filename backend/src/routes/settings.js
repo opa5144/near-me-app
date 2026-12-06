@@ -10,6 +10,7 @@ router.use(noStore);
 router.get('/cities', settingsController.getCitySuggestions);
 router.get('/preferences', settingsController.getPreferences);
 router.patch('/preferences', settingsController.updatePreferences);
+router.post('/preferences/onboarding', settingsController.completePreferenceOnboarding);
 router.get('/notifications', settingsController.getNotifications);
 router.patch('/notifications', settingsController.updateNotifications);
 

@@ -18,6 +18,7 @@ import { ItineraryActionBar } from '../../components/ItineraryActionBar';
 import { SaveItineraryModal } from '../../components/SaveItineraryModal';
 import { SavedItinerariesSection } from '../../components/SavedItinerariesSection';
 import { addEventsToCalendarAndOpen } from '../../utils/eventCalendar';
+import { fetchSurpriseEvents } from '../../api/eventDiscovery';
 import { useTheme } from '../../context/ThemeContext';
 import { useEvents, SavedItinerary } from '../../context/EventsContext'; // Context types and persistence actions.
 import { isAvailableEvent } from '../../utils/eventAvailability';
@@ -27,7 +28,7 @@ export function ItineraryScreen({ events: plannedEvents, onOpenEvent }: { events
   const { colors, theme } = useTheme();
   const { events: globalEvents, isLoading, error, savedItineraries, saveItinerary, deleteItinerary,
     savedItinerariesLoading, savedItinerariesReady, savedItinerariesError, refreshSavedItineraries,
-    setBulkRsvp, selectionsReady, selectionsLoading, selectionsSavingEventIds } = useEvents();
+    setBulkRsvp, rememberEvents, selectionsReady, selectionsLoading, selectionsSavingEventIds } = useEvents();
   const [isSmartLoading, setIsSmartLoading] = useState(false);
   const [isSurpriseLoading, setIsSurpriseLoading] = useState(false);
   const [isSavingPlan, setIsSavingPlan] = useState(false); // Tracks in-flight save operation.
@@ -45,9 +46,10 @@ export function ItineraryScreen({ events: plannedEvents, onOpenEvent }: { events
   const actionInFlight = useRef(false);
   const mounted = useRef(true);
   const generationTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const surpriseRequest = useRef<AbortController | null>(null);
   useEffect(() => {
     mounted.current = true;
-    return () => { mounted.current = false; if (generationTimer.current) clearTimeout(generationTimer.current); };
+    return () => { mounted.current = false; surpriseRequest.current?.abort(); if (generationTimer.current) clearTimeout(generationTimer.current); };
   }, []);
 
   // Current server details take precedence over snapshots. A saved plan cannot
@@ -91,21 +93,27 @@ export function ItineraryScreen({ events: plannedEvents, onOpenEvent }: { events
   };
 
   // Surprise Me!: Pulls a new 1-2 day adventure from the global event ecosystem independently
-  const handleSurprisePlan = () => {
+  const handleSurprisePlan = async () => {
     if (actionInFlight.current || isSmartLoading || isSurpriseLoading) return;
+    actionInFlight.current = true;
     setIsSurpriseLoading(true);
-    generationTimer.current = setTimeout(() => {
-      const sourcePool = availablePlan(globalEvents.length > 0 ? globalEvents : plannedEvents);
-      const shuffled = [...sourcePool].sort(() => 0.5 - Math.random());
-      const surpriseSelection = shuffled.slice(0, Math.min(sourcePool.length, 5));
-      const sortedSurprise = sortChronologically(surpriseSelection);
-
-      setActivePlan(sortedSurprise);
+    const controller = new AbortController();
+    surpriseRequest.current = controller;
+    try {
+      // Sample the whole available catalog on the server, without downloading it.
+      const surprise = await fetchSurpriseEvents(controller.signal);
+      if (!mounted.current || controller.signal.aborted) return;
+      rememberEvents(surprise);
+      setActivePlan(sortChronologically(surprise));
       setPlanTitle('AI Discovery Itinerary');
       setSelectedSavedId(null); // Clear active saved card highlight for a fresh surprise plan.
       setPlanGenerated(true);
-      setIsSurpriseLoading(false);
-    }, 500);
+    } catch {
+      if (mounted.current && !controller.signal.aborted) Alert.alert('Plan unavailable', 'New outings could not be loaded. Please try again.');
+    } finally {
+      actionInFlight.current = false;
+      if (mounted.current) setIsSurpriseLoading(false);
+    }
   };
 
   // Opens naming modal pre-filled with the current itinerary title.

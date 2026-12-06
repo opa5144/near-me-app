@@ -3,7 +3,8 @@ import type { ReactNode } from 'react';
 import { Alert, AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { isAxiosError } from 'axios';
-import { fetchEvents, fetchMyEvents, fetchEventSelections, saveEventSelection } from '../api/events';
+import { fetchMyEvents, fetchEventSelections, saveEventSelection } from '../api/events';
+import { fetchEventPage, fetchEventsByIds, fetchSelectedUpcomingEvents } from '../api/eventDiscovery';
 import { fetchUserProfile } from '../api/client';
 import type { EventSelection } from '../api/events';
 import type { EventItem } from '../data/events';
@@ -30,6 +31,7 @@ interface EventsContextValue {
   error: string | null;
   refreshEvents: () => Promise<void>;
   addCreatedEvent: (event: EventItem) => void;
+  rememberEvents: (events: EventItem[]) => void;
   interestedEventIds: string[];
   attendingEventIds: string[];
   attendedEventIds: string[];
@@ -126,6 +128,12 @@ function readSavedItineraries(raw: string | null): SavedItinerary[] {
 
 export function EventsProvider({ children }: { children: ReactNode }) {
   const [loadedEvents, setEvents] = useState<EventItem[]>([]);
+  const [selectedEvents, setSelectedEvents] = useState<EventItem[]>([]);
+  const [planEvents, setPlanEvents] = useState<EventItem[]>([]);
+  const [extraEvents, setExtraEvents] = useState<EventItem[]>([]);
+  const [catalogRevision, setCatalogRevision] = useState(0);
+  const [planLookupLoading, setPlanLookupLoading] = useState(false);
+  const [planLookupError, setPlanLookupError] = useState<string | null>(null);
   const [now, setNow] = useState(Date.now());
   const [myEvents, setMyEvents] = useState<EventItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -210,17 +218,24 @@ export function EventsProvider({ children }: { children: ReactNode }) {
       setError(null);
     }
     try {
-      const [allResult, mineResult] = await Promise.allSettled([fetchEvents(), fetchMyEvents()]);
+      // General discovery is bounded. Personal selections and stored plan IDs
+      // have their own reads, so paging never downloads the full public catalog.
+      const [allResult, mineResult, selectedResult] = await Promise.allSettled([
+        fetchEventPage({ limit: 12 }), fetchMyEvents(), fetchSelectedUpcomingEvents(),
+      ]);
       if (!mounted.current || thisRequest !== requestId.current) return;
       if (versionAtStart !== mutationVersion.current) {
         void refreshEvents();
         return;
       }
       const errors: string[] = [];
-      if (allResult.status === 'fulfilled') setEvents(allResult.value);
+      if (allResult.status === 'fulfilled') setEvents(allResult.value.events);
       else errors.push(loadError(allResult.reason, 'events'));
       if (mineResult.status === 'fulfilled') setMyEvents(mineResult.value);
       else errors.push(loadError(mineResult.reason, 'your hosted events'));
+      if (selectedResult.status === 'fulfilled') setSelectedEvents(selectedResult.value);
+      else errors.push(loadError(selectedResult.reason, 'your upcoming event choices'));
+      setCatalogRevision(current => current + 1);
       setError(errors.length ? [...new Set(errors)].join(' ') : null);
     } finally {
       if (mounted.current && thisRequest === requestId.current) setIsLoading(false);
@@ -286,6 +301,32 @@ export function EventsProvider({ children }: { children: ReactNode }) {
     };
   }, [refreshEvents, refreshSelections, loadSavedItineraries]);
 
+  const savedIdsKey = useMemo(() => JSON.stringify([...new Set([
+    ...savedItineraries.flatMap(item => item.eventIds), ...extraEvents.map(event => event.id),
+  ])].sort()), [savedItineraries, extraEvents]);
+  useEffect(() => {
+    const ids: string[] = JSON.parse(savedIdsKey);
+    const controller = new AbortController();
+    const versionAtStart = mutationVersion.current;
+    let active = true;
+    setPlanLookupError(null);
+    if (!ids.length) { setPlanEvents([]); setPlanLookupLoading(false); return; }
+    setPlanLookupLoading(true);
+    void fetchEventsByIds(ids, controller.signal).then(items => {
+      if (active && versionAtStart === mutationVersion.current) {
+        setPlanEvents(items);
+        const availableIds = new Set(items.map(event => event.id));
+        setExtraEvents(current => current.filter(event => availableIds.has(event.id)));
+      }
+    }).catch(reason => {
+      if (active && !controller.signal.aborted) setPlanLookupError(loadError(reason, 'saved itinerary events'));
+    }).finally(() => { if (active) setPlanLookupLoading(false); });
+    return () => { active = false; controller.abort(); };
+  }, [savedIdsKey, catalogRevision]);
+
+  const knownEvents = useMemo(() => [...new Map([...extraEvents, ...loadedEvents, ...selectedEvents, ...planEvents]
+    .map(event => [event.id, event])).values()], [loadedEvents, selectedEvents, planEvents, extraEvents]);
+
   // Expire cached discovery records at their actual end instant. Keep the raw
   // records separate from the host dashboard and private booking-history data.
   useEffect(() => {
@@ -293,7 +334,7 @@ export function EventsProvider({ children }: { children: ReactNode }) {
     function updateClock() {
       const instant = Date.now();
       setNow(instant);
-      const futureEnds = loadedEvents.map(event => Date.parse(event.endsAt))
+      const futureEnds = knownEvents.map(event => Date.parse(event.endsAt))
         .filter(end => Number.isFinite(end) && end > instant);
       if (futureEnds.length) {
         const nextEnd = Math.min(...futureEnds);
@@ -302,21 +343,30 @@ export function EventsProvider({ children }: { children: ReactNode }) {
     }
     updateClock();
     return () => { if (timer) clearTimeout(timer); };
-  }, [loadedEvents]);
+  }, [knownEvents]);
 
   const events = useMemo(() => {
     // A response can arrive after an event ends, before the next timer callback.
     const instant = Math.max(now, Date.now());
-    return loadedEvents.filter(event => isAvailableEvent(event, instant));
-  }, [loadedEvents, now]);
+    return knownEvents.filter(event => isAvailableEvent(event, instant));
+  }, [knownEvents, now]);
+
+  // A generated surprise plan gets a bounded five-record cache of its own. Saved
+  // plans are refreshed by ID above and never depend on the first discovery page.
+  const rememberEvents = useCallback((items: EventItem[]) => {
+    setExtraEvents(items.filter(event => isAvailableEvent(event)).slice(0, 5));
+  }, []);
 
   const addCreatedEvent = useCallback((created: EventItem) => {
     ++mutationVersion.current;
     // Host mutations may return private drafts or archived events. They belong
     // in the host list, never in public discovery or itinerary generation.
     setEvents(current => isAvailableEvent(created)
-      ? [created, ...current.filter(event => event.id !== created.id)]
+      ? [created, ...current.filter(event => event.id !== created.id)].slice(0, 12)
       : current.filter(event => event.id !== created.id));
+    const replaceKnown = (current: EventItem[]) => current.flatMap(event => event.id !== created.id ? [event]
+      : isAvailableEvent(created) ? [created] : []);
+    setSelectedEvents(replaceKnown); setPlanEvents(replaceKnown); setExtraEvents(replaceKnown);
     setMyEvents(current => [created, ...current.filter(event => event.id !== created.id)]);
   }, []);
 
@@ -520,8 +570,8 @@ export function EventsProvider({ children }: { children: ReactNode }) {
 
   return (
     <EventsContext.Provider value={{
-      events, myEvents, isLoading, error, refreshEvents,
-      addCreatedEvent, interestedEventIds, attendingEventIds, attendedEventIds, toggleInterested, toggleAttending,
+      events, myEvents, isLoading: isLoading || planLookupLoading, error: error || planLookupError, refreshEvents,
+      addCreatedEvent, rememberEvents, interestedEventIds, attendingEventIds, attendedEventIds, toggleInterested, toggleAttending,
       setBulkRsvp, savedItineraries, saveItinerary, deleteItinerary,
       savedItinerariesLoading, savedItinerariesReady, savedItinerariesError, refreshSavedItineraries: loadSavedItineraries,
       selectionsLoading, selectionsReady, selectionsSavingEventIds, selectionsError, refreshSelections,

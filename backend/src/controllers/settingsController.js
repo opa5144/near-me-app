@@ -22,6 +22,11 @@ async function updatePreferences(req, res) {
   catch (error) { return sendError(res, error); }
 }
 
+async function completePreferenceOnboarding(req, res) {
+  try { return res.json(await settingsService.completePreferenceOnboarding(getAuthContext(req), req.body)); }
+  catch (error) { return sendError(res, error); }
+}
+
 async function getNotifications(req, res) {
   try { return res.json(await settingsService.getNotifications(getAuthContext(req))); }
   catch (error) { return sendError(res, error); }
@@ -32,4 +37,4 @@ async function updateNotifications(req, res) {
   catch (error) { return sendError(res, error); }
 }
 
-module.exports = { getCitySuggestions, getPreferences, updatePreferences, getNotifications, updateNotifications };
+module.exports = { getCitySuggestions, getPreferences, updatePreferences, completePreferenceOnboarding, getNotifications, updateNotifications };

@@ -178,4 +178,4 @@ async function cancelEvent(auth, id, body, baseUrl) {
   return archivePublishedEvent(auth, id, body, baseUrl, 'cancelled');
 }
 
-module.exports = { listPublicEvents, listHostedEvents, getEventImage, getEventPhoto, getEvent, createEvent, updateEvent, cancelEvent };
+module.exports = { listPublicEvents, listHostedEvents, getEventImage, getEventPhoto, getEvent, createEvent, updateEvent, cancelEvent, eventItems };
