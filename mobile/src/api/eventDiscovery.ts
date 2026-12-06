@@ -68,6 +68,8 @@ export interface SurpriseEventFilters {
   categories?: string[];
   maxPrice?: number;
   limit?: number;
+  // Calendar key for the event's displayed start day in its venue timezone.
+  date?: string;
 }
 
 // Keep the existing signal-only call compatible; planner constraints narrow the
@@ -79,6 +81,7 @@ export async function fetchSurpriseEvents(signal?: AbortSignal, filters: Surpris
       categories: filters.categories?.length ? filters.categories.join(',') : undefined,
       maxPrice: filters.maxPrice,
       limit: filters.limit,
+      date: filters.date,
     },
   });
   return data.events.map(normalizeEvent);

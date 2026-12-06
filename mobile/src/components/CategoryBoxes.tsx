@@ -1,39 +1,49 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { ImageBackground, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import type { ImageSourcePropType } from 'react-native';
 import { useTheme } from '../context/ThemeContext';
 
 interface Props {
   categories: string[];
-  selected: string[];
-  onChange: (categories: string[]) => void;
-  disabled?: boolean;
+  onPressCategory: (category: string | null) => void;
 }
 
-// Empty selection means All. Category presses change only this screen's filter;
-// persisting a preference remains the responsibility of the preferences screen.
-export function CategoryBoxes({ categories, selected, onChange, disabled = false }: Props) {
+// Local covers stay available when events expire or remote images cannot load.
+const covers: Record<string, ImageSourcePropType> = {
+  All: require('../../assets/categories/music.jpg'),
+  Music: require('../../assets/categories/music.jpg'),
+  Dance: require('../../assets/categories/dance.jpg'),
+  Food: require('../../assets/categories/food.jpg'),
+  Film: require('../../assets/categories/film.jpg'),
+  Workshop: require('../../assets/categories/workshop.jpg'),
+  Art: require('../../assets/categories/art.jpg'),
+};
+
+// These are navigation shortcuts. A dark overlay and shadow keep the category
+// name readable across the full-cover photograph without checkbox state.
+export function CategoryBoxes({ categories, onPressCategory }: Props) {
   const { colors } = useTheme();
-  return <View style={styles.boxes}>
-    {['All', ...categories].map(category => {
-      const checked = category === 'All' ? selected.length === 0 : selected.includes(category);
-      return <Pressable key={category} disabled={disabled}
-        accessibilityRole="checkbox" accessibilityLabel={category === 'All' ? 'All event categories' : category}
-        accessibilityState={{ checked, disabled }}
-        onPress={() => onChange(category === 'All' ? [] : checked
-          ? selected.filter(value => value !== category) : [...selected, category])}
-        style={[styles.box, { backgroundColor: checked ? colors.primary : colors.surface,
-          borderColor: checked ? colors.primary : colors.border }, disabled && styles.disabled]}>
-        <Ionicons name={checked ? 'checkbox' : 'square-outline'} size={16} color={checked ? '#FFFFFF' : colors.muted} />
-        <Text style={[styles.label, { color: checked ? '#FFFFFF' : colors.text }]}>{category}</Text>
-      </Pressable>;
-    })}
-  </View>;
+  return <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.boxes}>
+    {['All', ...categories].map(category => <Pressable key={category}
+      accessibilityRole="button" accessibilityLabel={category === 'All' ? 'Browse all events in Search' : `Browse ${category} events in Search`}
+      onPress={() => onPressCategory(category === 'All' ? null : category)}
+      style={({ pressed }) => [styles.box, { backgroundColor: colors.primary, borderColor: colors.border }, pressed && styles.pressed]}>
+      <ImageBackground source={covers[category] || covers.All} resizeMode="cover" style={styles.cover} accessible={false}>
+        <View pointerEvents="none" style={styles.shade} />
+        <View pointerEvents="none" style={styles.caption}>
+          <Text style={styles.label}>{category}</Text>
+        </View>
+      </ImageBackground>
+    </Pressable>)}
+  </ScrollView>;
 }
 
 const styles = StyleSheet.create({
-  boxes: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  box: { minHeight: 44, borderWidth: 1, borderRadius: 12, paddingHorizontal: 11,
-    paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 6 },
-  label: { fontSize: 12, fontWeight: '700' },
-  disabled: { opacity: 0.5 },
+  boxes: { gap: 10, paddingBottom: 4 },
+  box: { width: 132, minHeight: 96, borderWidth: 1, borderRadius: 14, overflow: 'hidden' },
+  cover: { flex: 1, minHeight: 96 },
+  shade: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(0, 0, 0, 0.56)' },
+  caption: { flex: 1, minHeight: 96, justifyContent: 'flex-end', padding: 12 },
+  label: { color: '#FFFFFF', fontSize: 16, fontWeight: '900',
+    textShadowColor: 'rgba(0, 0, 0, 0.8)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 },
+  pressed: { opacity: 0.8 },
 });

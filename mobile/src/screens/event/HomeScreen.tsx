@@ -1,5 +1,5 @@
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { EventItem, eventCategories } from '../../data/events';
@@ -18,6 +18,7 @@ import { isAvailableEvent } from '../../utils/eventAvailability';
 export function HomeScreen({
   interestedEvents,
   onOpenEvent,
+  onOpenCategory,
   onSeeAll,
   hostedEvents,
   onOpenNotifications
@@ -26,29 +27,23 @@ export function HomeScreen({
   hostedEvents: EventItem[];
   interestedEvents: EventItem[];
   onOpenEvent: (event: EventItem) => void;
+  onOpenCategory: (category: string | null) => void;
   onSeeAll: () => void;
   onOpenNotifications: () => void;
 }) {
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
   const { preferences, loading: preferencesLoading, error: preferencesError, refreshPreferences } = usePreferences();
-  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [recommendedEvents, setRecommendedEvents] = useState<EventItem[]>([]);
   const [recommendationsLoading, setRecommendationsLoading] = useState(true);
   const [recommendationsError, setRecommendationsError] = useState<string | null>(null);
   const [recommendationsAttempt, setRecommendationsAttempt] = useState(0);
   const [recommendationsNow, setRecommendationsNow] = useState(Date.now());
-  const appliedPreferenceKey = useRef<string | null>(null);
-  const preferenceKey = preferences ? JSON.stringify(eventCategories.filter(category => preferences.preferences.categories[category])) : null;
-  const categoryKey = [...selectedCategories].sort().join(',');
-
-  // Apply saved defaults on first load or after a real settings change. Visiting
-  // Home again does not overwrite the temporary choices made on this screen.
-  useEffect(() => {
-    if (preferenceKey === null || appliedPreferenceKey.current === preferenceKey) return;
-    appliedPreferenceKey.current = preferenceKey;
-    setSelectedCategories(JSON.parse(preferenceKey) as string[]);
-  }, [preferenceKey]);
+  const preferredCategories = eventCategories.filter(category => preferences?.preferences.categories[category]);
+  const categoryKey = [...preferredCategories].sort().join(',');
+  // Shortcuts only navigate. Saved preferences still personalize Top Picks and
+  // put preferred shortcuts first without changing any stored choices.
+  const shortcutCategories = [...preferredCategories, ...eventCategories.filter(category => !preferredCategories.includes(category))];
 
   useFocusEffect(useCallback(() => { void refreshPreferences(); }, [refreshPreferences]));
 
@@ -185,9 +180,8 @@ export function HomeScreen({
 
       <View style={styles.categorySection}>
         <Text style={[styles.categoryLabel, { color: colors.text }]}>Event categories</Text>
-        <Text style={[styles.categoryHint, { color: colors.muted }]}>Start with your preferences, or choose categories for these recommendations.</Text>
-        <CategoryBoxes categories={eventCategories} selected={selectedCategories} onChange={setSelectedCategories}
-          disabled={preferencesLoading && !preferences} />
+        <Text style={[styles.categoryHint, { color: colors.muted }]}>Choose a category to explore matching events in Search.</Text>
+        <CategoryBoxes categories={shortcutCategories} onPressCategory={onOpenCategory} />
         {preferencesError && <View>
           <FieldError message={preferencesError} />
           <AppButton title="Reload preferences" variant="quiet" alignment="left" minHeight={40}
@@ -216,7 +210,7 @@ export function HomeScreen({
 
       {!recommendationsLoading && !recommendationsError && !topPicks.length && (
         <Text style={{ color: colors.muted }}>
-          {selectedCategories.length ? 'No events match these categories right now. Choose All to explore more.' : 'No events available right now.'}
+          {preferredCategories.length ? 'No recommendations match your preferences right now. Explore a category to find more events.' : 'No events available right now.'}
         </Text>
       )}
 

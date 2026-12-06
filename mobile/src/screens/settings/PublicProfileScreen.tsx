@@ -15,6 +15,7 @@ import { FriendActionButton } from '../../components/FriendActionButton';
 import { fetchFriendsNetwork, friendshipFromNetwork } from '../../api/friends';
 import type { FriendshipStatus } from '../../api/friends';
 import { formatCalendarDate } from '../../utils/dateFormat';
+import { CopyFriendScheduleOverlay } from '../../components/CopyFriendScheduleOverlay';
 
 const DEFAULT_AVATAR =
   'https://static.vecteezy.com/system/resources/previews/077/167/094/non_2x/simple-icon-of-a-person-with-a-round-head-and-rounded-body-vector.jpg';
@@ -128,6 +129,9 @@ export function PublicProfileScreen({
   const [relationshipLoading, setRelationshipLoading] = useState(true);
   const [relationshipError, setRelationshipError] = useState<string | null>(null);
   const [relationshipAttempt, setRelationshipAttempt] = useState(0);
+  const [copyScheduleOpen, setCopyScheduleOpen] = useState(false);
+
+  useEffect(() => { setCopyScheduleOpen(false); }, [userId]);
 
   // Sync avatar whenever publicUser updates
   useEffect(() => {
@@ -260,6 +264,8 @@ export function PublicProfileScreen({
           <AppButton title={followLoading ? 'Loading follow status...' : followSaving ? 'Saving...' : following ? 'Following · Unfollow' : 'Follow'}
             onPress={() => void handleFollow()} variant={following ? 'secondary' : 'primary'}
             disabled={!userId || followLoading || followSaving || Boolean(followError)} />
+          {userId && resolvedStatus === 'accepted' && !relationshipLoading && !relationshipError && !followLoading &&
+            <AppButton title="Copy Day’s Schedule" variant="secondary" onPress={() => setCopyScheduleOpen(true)} />}
           <FieldError message={followError} />
           {followError && <AppButton title="Retry follow status" variant="quiet" onPress={() => setFollowAttempt(value => value + 1)} />}
           <AppText color={colors.muted} style={styles.followNote}>Follow to hear when this user hosts new events.</AppText>
@@ -381,6 +387,8 @@ export function PublicProfileScreen({
           )}
         </>
       )}
+      {copyScheduleOpen && userId && !isSelf && resolvedStatus === 'accepted' && !relationshipLoading && !relationshipError &&
+        <CopyFriendScheduleOverlay key={userId} friendId={userId} friendName={displayName} onClose={() => setCopyScheduleOpen(false)} />}
     </ScrollView>
   );
 }

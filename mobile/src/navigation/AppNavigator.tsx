@@ -230,6 +230,8 @@ function HostNavigator() {
 
 function TabNavigator() {
   const { events, myEvents, interestedEventIds, attendingEventIds } = useEvents();
+  const [categoryRequest, setCategoryRequest] = useState<{ category: string | null; requestId: number }>();
+  const categoryRequestId = useRef(0);
   const plannedEvents = events.filter(event => interestedEventIds.includes(event.id) || attendingEventIds.includes(event.id));
 
   return (
@@ -252,6 +254,10 @@ function TabNavigator() {
                 hostedEvents={myEvents}
                 onOpenEvent={event => props.navigation.navigate('EventDetails', { eventId: event.id })}
                 onSeeAll={() => props.navigation.navigate('Search')}
+                onOpenCategory={category => {
+                  setCategoryRequest({ category, requestId: ++categoryRequestId.current });
+                  props.navigation.navigate('Search');
+                }}
                 onOpenNotifications={() => props.navigation.navigate('NotificationInbox')}
               />
             </ScreenContainer>
@@ -264,6 +270,7 @@ function TabNavigator() {
             <ScreenContainer style={{ paddingHorizontal: 0 }}>
               <SearchScreen
                 events={events}
+                categoryRequest={categoryRequest}
                 onOpenEvent={event => props.navigation.navigate('EventDetails', { eventId: event.id })}
                 onOpenStore={store => props.navigation.navigate('StoreDetails', { storeId: store.id })}
               />

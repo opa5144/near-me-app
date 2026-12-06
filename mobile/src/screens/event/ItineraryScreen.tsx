@@ -19,6 +19,7 @@ import { FieldError } from '../../components/FieldError';
 import { ItineraryActionBar } from '../../components/ItineraryActionBar';
 import { SaveItineraryModal } from '../../components/SaveItineraryModal';
 import { SavedItinerariesSection } from '../../components/SavedItinerariesSection';
+import { EventDayPicker } from '../../components/EventDayPicker';
 import { addEventsToCalendarAndOpen } from '../../utils/eventCalendar';
 import { fetchSurpriseEvents } from '../../api/eventDiscovery';
 import { useTheme } from '../../context/ThemeContext';
@@ -28,6 +29,8 @@ import { evaluateSmartPlan, generateSurprisePlan, buildFullPlanMapsUrl } from '.
 import type { FeasibilityPolicy } from '../../utils/routeFeasibility';
 import { useEvents, SavedItinerary } from '../../context/EventsContext'; // Context types and persistence actions.
 import { isAvailableEvent } from '../../utils/eventAvailability';
+import { eventDayKey, localTodayKey } from '../../utils/eventDay';
+import { formatCalendarDate, parseDisplayDate } from '../../utils/dateFormat';
 
 const MAPS_API_KEY = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY;
 const FEASIBILITY_POLICY: FeasibilityPolicy = {
@@ -102,13 +105,19 @@ export function ItineraryScreen({ events: plannedEvents, onOpenEvent }: { events
   useFocusEffect(useCallback(() => { void refreshPreferences(); }, [refreshPreferences]));
   const { events: globalEvents, isLoading, error, savedItineraries, saveItinerary, deleteItinerary,
     savedItinerariesLoading, savedItinerariesReady, savedItinerariesError, refreshSavedItineraries,
-    setBulkRsvp, rememberEvents, selectionsReady, selectionsLoading, selectionsSavingEventIds } = useEvents();
+    setBulkRsvp, rememberEvents, attendingEventIds, selectionsReady, selectionsLoading, selectionsError, refreshSelections,
+    refreshEvents, selectionsSavingEventIds } = useEvents();
   const [isSmartLoading, setIsSmartLoading] = useState(false);
   const [isSurpriseLoading, setIsSurpriseLoading] = useState(false);
   const [isSavingPlan, setIsSavingPlan] = useState(false); // Tracks in-flight save operation.
   const [activePlan, setActivePlan] = useState<EventItem[]>(plannedEvents);
   const [planGenerated, setPlanGenerated] = useState(false);
-  const [planTitle, setPlanTitle] = useState('Saved Outings');
+  const [planTitle, setPlanTitle] = useState('Attending Events');
+  const [selectedDay, setSelectedDay] = useState('');
+  const [surpriseDay, setSurpriseDay] = useState(localTodayKey);
+  const [surpriseDayOpen, setSurpriseDayOpen] = useState(false);
+  const [surpriseError, setSurpriseError] = useState<string | null>(null);
+  const [now, setNow] = useState(Date.now());
   const [selectedSavedId, setSelectedSavedId] = useState<string | null>(null); // Tracks which saved itinerary card is currently active.
   const [expandedSavedIds, setExpandedSavedIds] = useState<Record<string, boolean>>({}); // Tracks dropdown open/closed state per saved itinerary card.
   const [nameModalVisible, setNameModalVisible] = useState(false); // Controls itinerary naming modal.
@@ -126,14 +135,31 @@ export function ItineraryScreen({ events: plannedEvents, onOpenEvent }: { events
     return () => { mounted.current = false; surpriseRequest.current?.abort(); if (generationTimer.current) clearTimeout(generationTimer.current); };
   }, []);
 
+  // A selected day's last event can end while this screen remains open. Refresh
+  // the local availability boundary without polling the API or changing RSVPs.
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const tick = () => {
+      const instant = Date.now();
+      setNow(instant);
+      const boundaries = [...globalEvents, ...plannedEvents, ...activePlan]
+        .map(event => Date.parse(event.endsAt)).filter(end => end > instant);
+      if (boundaries.length) timer = setTimeout(tick, Math.min(60000, Math.max(1, Math.min(...boundaries) - instant + 1)));
+    };
+    tick();
+    return () => { if (timer) clearTimeout(timer); };
+  }, [globalEvents, plannedEvents, activePlan]);
+
   // Current server details take precedence over snapshots. A saved plan cannot
   // restore an ended/cancelled event that has left discovery.
   const currentById = new Map(globalEvents.map(event => [event.id, event]));
   const availablePlan = (items: EventItem[]) => items.flatMap(event => {
     const candidate = currentById.get(event.id) ?? ((isLoading || error) ? event : undefined);
-    return candidate && isAvailableEvent(candidate) ? [candidate] : [];
+    return candidate && isAvailableEvent(candidate, Math.max(now, Date.now())) ? [candidate] : [];
   });
   const savedOutings = availablePlan(plannedEvents);
+  const attendingIds = new Set(attendingEventIds);
+  const attendingOutings = savedOutings.filter(event => attendingIds.has(event.id));
 
   // Clear selection only after deletion has actually persisted successfully.
   useEffect(() => {
@@ -166,12 +192,13 @@ export function ItineraryScreen({ events: plannedEvents, onOpenEvent }: { events
     });
   };
 
-  const commitGeneratedPlan = (outcome: Awaited<ReturnType<typeof evaluateSmartPlan>>, title: string) => {
+  const commitGeneratedPlan = (outcome: Awaited<ReturnType<typeof evaluateSmartPlan>>, title: string, day = '') => {
     const current = outcome.events.filter(event => isAvailableEvent(event));
     rememberEvents(current);
     setActivePlan(current); setAllFeasible(outcome.allFeasible);
     setCheckedSignature(planSignature(current)); setRouteChecked(true);
     setPlanTitle(title); setSelectedSavedId(null); setPlanGenerated(true);
+    setSelectedDay(day);
   };
 
   // Keep the incoming total budget and route policy, using current saved events.
@@ -196,27 +223,37 @@ export function ItineraryScreen({ events: plannedEvents, onOpenEvent }: { events
     }
   };
 
-  // Sample across matching available events without restoring full-catalog loads.
-  const handleSurprisePlan = async () => {
+  // The calendar confirms a venue date before a bounded sample is requested.
+  // Smart Plan keeps its existing saved-outing input and generation behavior.
+  const handleSurprisePlan = async (day: string) => {
     if (actionInFlight.current || isSmartLoading || isSurpriseLoading) return;
+    if (parseDisplayDate(formatCalendarDate(day)) !== day) {
+      setSurpriseError('Choose a valid calendar date.');
+      return;
+    }
+    setSurpriseDay(day); setSurpriseError(null);
     actionInFlight.current = true; setIsSurpriseLoading(true);
     const controller = new AbortController(); surpriseRequest.current = controller;
     try {
       const sampled = await fetchSurpriseEvents(controller.signal, {
         categories: respectPreferences ? preferredCategories : [],
-        maxPrice: selectedBudget.maxAmount ?? undefined, limit: 15,
+        maxPrice: selectedBudget.maxAmount ?? undefined, limit: 15, date: day,
       });
       if (!mounted.current || controller.signal.aborted) return;
-      const constrained = applySmartConstraints(sampled);
+      const constrained = applySmartConstraints(sampled.filter(event => eventDayKey(event) === day));
       if (!constrained.length) {
-        Alert.alert('No Matching Events', 'No available events match your categories and budget. Try changing your choices.');
+        setSurpriseError(`No events accepting registration match your choices on ${formatCalendarDate(day)}. Choose another day or adjust your preferences and budget.`);
         return;
       }
       const outcome = await generateSurprisePlan(constrained, MAPS_API_KEY, FEASIBILITY_POLICY, 4, null, controller.signal);
       if (!mounted.current || controller.signal.aborted) return;
-      commitGeneratedPlan(outcome, selectedBudget.maxAmount === null ? 'AI Discovery Itinerary' : 'AI Discovery (' + selectedBudget.label + ')');
+      if (!outcome.events.length) {
+        setSurpriseError('These events are no longer available. Choose a date and try again.');
+        return;
+      }
+      commitGeneratedPlan(outcome, selectedBudget.maxAmount === null ? 'AI Discovery Itinerary' : 'AI Discovery (' + selectedBudget.label + ')', day);
     } catch {
-      if (mounted.current && !controller.signal.aborted) Alert.alert('Plan unavailable', 'New outings could not be loaded or checked. Please try again.');
+      if (mounted.current && !controller.signal.aborted) setSurpriseError('New outings could not be loaded or checked. Choose a date and try again.');
     } finally {
       actionInFlight.current = false;
       if (mounted.current) setIsSurpriseLoading(false);
@@ -234,7 +271,7 @@ export function ItineraryScreen({ events: plannedEvents, onOpenEvent }: { events
   // Persists current itinerary with the user-entered name.
   const handleConfirmSave = async () => {
     if (actionInFlight.current || !savedItinerariesReady) return;
-    const listToSave = sortChronologically(availablePlan(planGenerated ? activePlan : plannedEvents));
+    const listToSave = availablePlan(currentDisplayList);
     if (!listToSave.length) {
       setSaveError('These events have ended or are no longer available.');
       return;
@@ -248,6 +285,7 @@ export function ItineraryScreen({ events: plannedEvents, onOpenEvent }: { events
       if (saved && mounted.current) {
         setPlanTitle(saved.title); // Reflect saved name in active timeline header.
         setSelectedSavedId(saved.id); // Mark newly saved itinerary as active.
+        setActivePlan(listToSave); setPlanGenerated(true);
         setNameModalVisible(false); // Close modal.
         Alert.alert('Itinerary Saved', `"${saved.title}" has been saved.`);
       }
@@ -362,20 +400,27 @@ export function ItineraryScreen({ events: plannedEvents, onOpenEvent }: { events
     setPlanTitle(item.title);
     setSelectedSavedId(item.id); // Highlight selected saved itinerary card.
     setPlanGenerated(true);
+    setSelectedDay('');
   };
 
-  const currentDisplayList = sortChronologically(planGenerated ? availablePlan(activePlan) : savedOutings);
+  // The ordinary view contains attending choices only. Generated/saved plans
+  // retain their events, with one selectable event day visible at a time.
+  const planPool = sortChronologically(planGenerated ? availablePlan(activePlan) : attendingOutings);
+  const eventDays = [...new Set(planPool.map(eventDayKey).filter(Boolean))].sort();
+  const displayDay = eventDays.includes(selectedDay) ? selectedDay : eventDays[0] || '';
+  useEffect(() => { setSelectedDay(displayDay); }, [displayDay]);
+  const currentDisplayList = planPool.filter(event => eventDayKey(event) === displayDay);
   const isBusyAction = isBulkRsvping || isSavingPlan || isExportingCalendar || isSharingPlan ||
     isSmartLoading || isSurpriseLoading || selectionsSavingEventIds.length > 0;
 
   const resetPlan = () => {
     if (actionInFlight.current) return;
     setRouteChecked(false); setCheckedSignature(''); setAllFeasible(true);
-    setPlanGenerated(false); setActivePlan(savedOutings);
-    setPlanTitle('Saved Outings'); setSelectedSavedId(null);
+    setPlanGenerated(false); setActivePlan(attendingOutings); setSelectedDay('');
+    setPlanTitle('Attending Events'); setSelectedSavedId(null);
   };
 
-  const currentSignature = planSignature(currentDisplayList);
+  const currentSignature = planSignature(planPool);
   const routeIsCurrent = routeChecked && checkedSignature === currentSignature;
   const mapsUrl = routeIsCurrent ? buildFullPlanMapsUrl(currentDisplayList, FEASIBILITY_POLICY.travelMode, null) : null;
   const hasSavedPreferences = preferredCategories.length > 0;
@@ -393,8 +438,8 @@ export function ItineraryScreen({ events: plannedEvents, onOpenEvent }: { events
       <ScreenHeader
         title="My Itinerary"
         subtitle={planGenerated
-          ? 'Your custom multi-day itinerary, fully optimized.'
-          : `${savedOutings.length} saved ${savedOutings.length === 1 ? 'event' : 'events'} ready to plan around.`}
+          ? 'Explore your itinerary one event day at a time.'
+          : `${attendingOutings.length} attending ${attendingOutings.length === 1 ? 'event' : 'events'}, shown one day at a time.`}
       />
 
       {/* Preserve the full assistant introduction alongside the itinerary actions. */}
@@ -407,7 +452,7 @@ export function ItineraryScreen({ events: plannedEvents, onOpenEvent }: { events
 
           <AppText style={[styles.assistantTitle, { color: colors.text }]}>Find what's happening NearMe</AppText>
           <AppText style={[styles.assistantBody, { color: colors.muted }]}>
-            Generate a smart chronological timeline from your saved items, or hit Surprise Me to instantly discover a 1-2 day local adventure. Use your saved preferences and budget limit to guide either plan.
+            Generate a smart chronological timeline from your saved items, or hit Surprise Me to choose a day and discover a local adventure. Use your saved preferences and budget limit to guide either plan.
           </AppText>
 
           {/* Budget Limit Selector */}
@@ -495,8 +540,12 @@ export function ItineraryScreen({ events: plannedEvents, onOpenEvent }: { events
               style={[styles.secondaryActionBtn, { backgroundColor: colors.surface, borderColor: colors.border }]}
               activeOpacity={0.8}
               accessibilityRole="button"
-              accessibilityLabel="Surprise Me: discover available events"
-              onPress={() => { void handleSurprisePlan(); }}
+              accessibilityLabel="Surprise Me: choose a day to discover available events"
+              onPress={() => {
+                if (actionInFlight.current) return;
+                setSurpriseError(null);
+                setSurpriseDayOpen(true);
+              }}
               disabled={isBusyAction || (respectPreferences && preferencesLoading && !preferences)}
             >
               {isSurpriseLoading ? (
@@ -509,6 +558,11 @@ export function ItineraryScreen({ events: plannedEvents, onOpenEvent }: { events
               )}
             </TouchableOpacity>
           </View>
+          <FieldError message={surpriseError} />
+          <EventDayPicker label="Surprise Me: choose a day" date={surpriseDay}
+            open={surpriseDayOpen} onOpenChange={setSurpriseDayOpen}
+            hideField disabled={isBusyAction}
+            onDateChange={day => { void handleSurprisePlan(day); }} />
         </View>
       )}
 
@@ -527,6 +581,17 @@ export function ItineraryScreen({ events: plannedEvents, onOpenEvent }: { events
         onDelete={handleDeleteItinerary} onOpenEvent={onOpenEvent}
         deleteDisabled={!savedItinerariesReady || isBusyAction}
       />
+
+      {eventDays.length > 0 && <EventDayPicker label={planGenerated ? 'Itinerary day' : 'Attending day'}
+        date={displayDay} allowedDates={eventDays} disabled={isBusyAction}
+        onDateChange={setSelectedDay} />}
+      {!planGenerated && (selectionsError || error) && <View style={styles.storageNotice}>
+        <FieldError message={selectionsError || error} />
+        <TouchableOpacity accessibilityRole="button" disabled={isBusyAction || selectionsLoading || isLoading}
+          onPress={() => { void Promise.all([refreshSelections(), refreshEvents()]); }}>
+          <AppText style={{ color: colors.primary }}>Reload attending events</AppText>
+        </TouchableOpacity>
+      </View>}
 
       {/* Timeline Section */}
       {currentDisplayList.length ? (
@@ -563,7 +628,7 @@ export function ItineraryScreen({ events: plannedEvents, onOpenEvent }: { events
             >
               <Ionicons name="navigate-outline" size={16} color={colors.primary} />
               <AppText style={[styles.mapsButtonText, { color: colors.primary }]}>
-                {allFeasible ? 'View Entire Plan in Maps' : 'View Plan in Maps (Some Tight Legs)'}
+                {allFeasible ? 'View Day in Maps' : 'View Day in Maps (Check Travel Times)'}
               </AppText>
             </TouchableOpacity>
           )}
@@ -601,6 +666,8 @@ export function ItineraryScreen({ events: plannedEvents, onOpenEvent }: { events
             </View>
           ))}
         </View>
+      ) : !planGenerated && (isLoading || selectionsLoading) ? (
+        <ActivityIndicator color={colors.primary} accessibilityLabel="Loading attending events" />
       ) : (
         <View style={styles.emptyContainer}>
           <View style={[styles.emptyIconCircle, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -610,7 +677,7 @@ export function ItineraryScreen({ events: plannedEvents, onOpenEvent }: { events
             Your itinerary is clear
           </AppText>
           <AppText variant="bodyMedium" color={colors.muted} style={styles.emptyText}>
-            Tap "Surprise Me!" above to instantly generate a local discovery itinerary across town.
+            Mark an event as attending to see your day here, or tap "Surprise Me!" to choose a discovery date.
           </AppText>
           {planGenerated && <TouchableOpacity accessibilityRole="button" onPress={resetPlan}>
             <AppText style={[styles.resetText, { color: colors.primary }]}>Reset View</AppText>

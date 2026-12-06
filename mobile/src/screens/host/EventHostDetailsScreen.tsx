@@ -248,21 +248,21 @@ export function EventHostDetailsScreen({ event, onEditEvent, onRescheduleEvent, 
       <FieldError message={mapError} />
 
       {/* Host Action Control */}
-      {!readOnly && <Pressable
+      {(isDraft || !readOnly) && <Pressable
         onPress={onEditEvent}
         disabled={changing || refreshing || reusing}
         style={[styles.editButton, { backgroundColor: colors.primary }]}>
         <Ionicons name="create-outline" size={18} color="#FFFFFF" />
-        <AppText style={styles.editButtonText}>{isDraft ? 'Edit Draft / Publish' : 'Edit Event Details'}</AppText>
+        <AppText style={styles.editButtonText}>{isDraft ? 'Resume Draft' : 'Edit Event Details'}</AppText>
       </Pressable>}
       {hasEnded && !cancelled && !archived && !isDraft && <AppButton title="Reschedule as New Event" onPress={onRescheduleEvent}
         style={{ marginTop: 10, marginBottom: 8 }} disabled={refreshing} />}
-      {(archived || cancelled || isDraft) && onReuseEvent && <AppButton
+      {(archived || cancelled) && onReuseEvent && <AppButton
         title={reusing ? 'Creating draft copy...' : 'Reuse as New Draft'}
         variant="secondary" onPress={onReuseEvent}
         disabled={changing || refreshing || reusing}
         style={{ marginTop: 10, marginBottom: 8 }} />}
-      {(archived || cancelled || isDraft) && <FieldError message={reuseError} />}
+      {(archived || cancelled) && <FieldError message={reuseError} />}
       {!readOnly && !isDraft && <View style={{ flexDirection: 'row', gap: 8, marginBottom: 8 }}>
         <AppButton title={changing ? 'Updating...' : 'Archive Event'} variant="secondary" onPress={() => confirmLifecycle('archive')} disabled={changing || refreshing} style={{ flex: 1 }} />
         <AppButton title="Cancel Event" variant="secondary" onPress={() => confirmLifecycle('cancel')} disabled={changing || refreshing} style={{ flex: 1 }} />

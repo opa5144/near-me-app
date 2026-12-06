@@ -34,10 +34,12 @@ function isOwnedEvent(event: EventItem, userId: string | null): boolean {
 }
 
 export function SearchScreen({
+  categoryRequest,
   onOpenEvent,
   onOpenStore
 }: {
   events?: EventItem[];
+  categoryRequest?: { category: string | null; requestId: number };
   onOpenEvent: (event: EventItem) => void;
   onOpenStore: (store: StoreItem) => void;
 }) {
@@ -67,11 +69,35 @@ export function SearchScreen({
   const [storesLoading, setStoresLoading] = useState(true);
   const [storesError, setStoresError] = useState<string | null>(null);
   const [storesAttempt, setStoresAttempt] = useState(0);
+  const [appliedCategoryRequest, setAppliedCategoryRequest] = useState<number | null>(null);
+  const queryDebounceRevision = useRef(0);
+  const pendingCategoryRequest = Boolean(categoryRequest && categoryRequest.requestId !== appliedCategoryRequest);
 
   useEffect(() => {
-    const timer = setTimeout(() => setDebouncedQuery(query.trim()), 300);
+    const revision = ++queryDebounceRevision.current;
+    const timer = setTimeout(() => {
+      if (revision === queryDebounceRevision.current) setDebouncedQuery(query.trim());
+    }, 300);
     return () => clearTimeout(timer);
   }, [query]);
+
+  // Home sends an explicit navigation request, not a persistent Search filter.
+  // Consume it once on focus so later manual edits and ordinary tab visits stay
+  // intact. A new ID also makes repeated presses of the same category reset it.
+  useFocusEffect(useCallback(() => {
+    if (!pendingCategoryRequest || !categoryRequest) return;
+    ++queryDebounceRevision.current;
+    const category = categoryRequest.category && eventCategories.includes(categoryRequest.category)
+      ? categoryRequest.category : null;
+    setQuery(''); setDebouncedQuery('');
+    setSelectedType('Events'); setSelectedCategories(category ? [category] : []);
+    setHideMyEvents(false); setPriceText(''); setMaxPrice(undefined); setPriceError(null);
+    setPage({ filterKey: '', cursor: null, number: 1 });
+    setPageResult({ requestKey: '', events: [], pagination: emptyPagination() });
+    setEventsFailure(null); setEventsLoading(true);
+    setAppliedCategoryRequest(categoryRequest.requestId);
+    scroll.current?.scrollTo({ y: 0, animated: false });
+  }, [pendingCategoryRequest, categoryRequest?.category, categoryRequest?.requestId]));
 
   const categoryKey = [...selectedCategories].sort().join(',');
   const eventCategoryKey = selectedCategories.filter(category => eventCategories.includes(category)).sort().join(',');
@@ -94,6 +120,9 @@ export function SearchScreen({
   useFocusEffect(useCallback(() => {
     let active = true;
     const controller = new AbortController();
+    // Do not request or briefly display the previous query/page while a Home
+    // category navigation is being applied by the focus handler above.
+    if (pendingCategoryRequest) return () => { active = false; controller.abort(); };
     if (!eventSearchEnabled) {
       setEventsLoading(false);
       setPageResult({ requestKey, events: [], pagination: emptyPagination() });
@@ -116,11 +145,12 @@ export function SearchScreen({
       })
       .finally(() => { if (active) setEventsLoading(false); });
     return () => { active = false; controller.abort(); };
-  }, [requestKey, eventSearchEnabled, eventsAttempt]));
+  }, [requestKey, eventSearchEnabled, eventsAttempt, pendingCategoryRequest]));
 
   useFocusEffect(useCallback(() => {
     let active = true;
     const controller = new AbortController();
+    if (pendingCategoryRequest) return () => { active = false; controller.abort(); };
     if (selectedType === 'Events') {
       setStoresLoading(false);
       return () => { active = false; controller.abort(); };
@@ -134,7 +164,7 @@ export function SearchScreen({
       })
       .finally(() => { if (active) setStoresLoading(false); });
     return () => { active = false; controller.abort(); };
-  }, [storesAttempt, selectedType]));
+  }, [storesAttempt, selectedType, pendingCategoryRequest]));
 
   // Hide an event at its exact end even if the user leaves this page open.
   useEffect(() => {
@@ -191,6 +221,10 @@ export function SearchScreen({
   const showStores = selectedType !== 'Events';
   const noResults = (!showEvents || !eventsLoading && !eventsError) && (!showStores || !storesLoading && !storesError) &&
     !filteredEvents.length && !filteredStores.length;
+
+  if (pendingCategoryRequest) return <View style={[styles.categoryOpening, { backgroundColor: colors.background }]}>
+    <ActivityIndicator accessibilityLabel="Opening category search" color={colors.primary} />
+  </View>;
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
@@ -262,6 +296,7 @@ export function SearchScreen({
 }
 
 const styles = StyleSheet.create({
+  categoryOpening: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   content: { padding: 20, gap: 16, paddingBottom: 32 },
   resultsHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   ownershipFilter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44, gap: 12 },

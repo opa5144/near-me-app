@@ -1,4 +1,6 @@
 import { api } from './client';
+import { normalizeEvent } from './events';
+import type { EventItem } from '../data/events';
 
 export interface FriendItem {
   id: string;
@@ -92,4 +94,36 @@ export async function respondToFriendRequest(requestId: string, action: 'accept'
     action, ...(requestVersion === undefined ? {} : { requestVersion }),
   });
   return response.data;
+}
+
+export interface FriendDaySchedule {
+  dates: string[];
+  date: string | null;
+  events: EventItem[];
+}
+
+export interface CopyFriendDayResult {
+  addedEventIds: string[];
+  skipped: {
+    eventId: string;
+    reason: 'already_attending' | 'unavailable' | 'registration_closed' | 'no_longer_attending';
+  }[];
+}
+
+// Only accepted friends can read this private attending schedule. The server
+// provides all eligible dates rather than relying on the public discovery page.
+export async function fetchFriendDaySchedule(friendId: string, date?: string, signal?: AbortSignal): Promise<FriendDaySchedule> {
+  const { data } = await api.get<Omit<FriendDaySchedule, 'events'> & { events: Parameters<typeof normalizeEvent>[0][] }>(
+    `/friends/${encodeURIComponent(friendId)}/schedule`, { params: { date }, signal },
+  );
+  return { ...data, events: data.events.map(normalizeEvent) };
+}
+
+// This copies registrations, never a friend's check-in or rating. The backend
+// rechecks friendship, their choices, deadlines, and existing registrations.
+export async function copyFriendDaySchedule(friendId: string, date: string): Promise<CopyFriendDayResult> {
+  // A day can require several fenced registrations, so allow more time than a
+  // single selection write. Retries still skip registrations already committed.
+  const { data } = await api.post<CopyFriendDayResult>(`/friends/${encodeURIComponent(friendId)}/schedule/copy`, { date }, { timeout: 60000 });
+  return data;
 }
