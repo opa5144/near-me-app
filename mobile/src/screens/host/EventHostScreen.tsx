@@ -200,7 +200,11 @@ export function EventHostScreen({ events, onOpenEvent, onCreateEvent, onCreateSt
             <AppText style={[styles.assistantBody, { color: colors.muted }]}>
               Add your event details, a venue address, and photos so people can decide whether to attend.
             </AppText>
-            <Pressable onPress={onCreateEvent}>
+            <Pressable
+              onPress={onCreateEvent}
+              accessibilityRole="button"
+              accessibilityLabel="Create an event"
+            >
               <AppText style={[styles.assistantAction, { color: colors.primary }]}>Create an event ›</AppText>
             </Pressable>
           </>
@@ -209,7 +213,12 @@ export function EventHostScreen({ events, onOpenEvent, onCreateEvent, onCreateSt
             {/* Top Performers Breakdown */}
             <View style={[styles.leaderboard, { borderBottomColor: colors.border }]}>
               {analytics.topEarner && (analytics.topEarner.revenueCents ?? 0) > 0 && (
-                <Pressable onPress={() => onOpenEvent(analytics.topEarner!.event)} style={styles.leaderRow}>
+                <Pressable
+                  onPress={() => onOpenEvent(analytics.topEarner!.event)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Open top revenue event: ${analytics.topEarner.event.title}`}
+                  style={styles.leaderRow}
+                >
                   <View style={styles.leaderLabelGroup}>
                     <Ionicons name="cash-outline" size={14} color={revenueColor} />
                     <AppText style={[styles.leaderTag, { color: colors.muted }]}>Top Estimate</AppText>
@@ -224,7 +233,12 @@ export function EventHostScreen({ events, onOpenEvent, onCreateEvent, onCreateSt
               )}
 
               {analytics.mostAttended && analytics.mostAttended.attending > 0 && (
-                <Pressable onPress={() => onOpenEvent(analytics.mostAttended!.event)} style={styles.leaderRow}>
+                <Pressable
+                  onPress={() => onOpenEvent(analytics.mostAttended!.event)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Open most attended event: ${analytics.mostAttended.event.title}`}
+                  style={styles.leaderRow}
+                >
                   <View style={styles.leaderLabelGroup}>
                     <Ionicons name="people-outline" size={14} color={colors.primary} />
                     <AppText style={[styles.leaderTag, { color: colors.muted }]}>Most Booked</AppText>
@@ -239,7 +253,12 @@ export function EventHostScreen({ events, onOpenEvent, onCreateEvent, onCreateSt
               )}
 
               {analytics.mostInterested && (
-                <Pressable onPress={() => onOpenEvent(analytics.mostInterested!.event)} style={styles.leaderRow}>
+                <Pressable
+                  onPress={() => onOpenEvent(analytics.mostInterested!.event)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Open most interested event: ${analytics.mostInterested.event.title}`}
+                  style={styles.leaderRow}
+                >
                   <View style={styles.leaderLabelGroup}>
                     <Ionicons name="trending-up-outline" size={14} color={colors.primary} />
                     <AppText style={[styles.leaderTag, { color: colors.muted }]}>Most Interest</AppText>
@@ -262,7 +281,12 @@ export function EventHostScreen({ events, onOpenEvent, onCreateEvent, onCreateSt
 
             {/* Actionable Growth Recommendation */}
             {analytics.lowReachItem ? (
-              <Pressable onPress={() => onOpenEvent(analytics.lowReachItem!.event)} style={styles.tipBox}>
+              <Pressable
+                onPress={() => onOpenEvent(analytics.lowReachItem!.event)}
+                accessibilityRole="button"
+                accessibilityLabel={`Review event reach for ${analytics.lowReachItem.event.title}`}
+                style={styles.tipBox}
+              >
                 <AppText style={[styles.assistantTitle, { color: colors.text }]}>
                   Boost reach for "{analytics.lowReachItem.event.title}"
                 </AppText>

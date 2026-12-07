@@ -219,6 +219,8 @@ export function EventDetailsScreen({ event, interested, attending, attended, onT
         <AppButton title="‹  Back" variant="quiet" alignment="left" minHeight={44} onPress={onBack} style={styles.backButton} textStyle={styles.backText} />
         <View style={styles.topBarActions}>
           <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Invite friends to this event"
             onPress={() => setShowInviteModal(true)}
             disabled={invitationsDisabled}
             style={[styles.invitePillButton, { backgroundColor: colors.surface, borderColor: colors.border }]}
@@ -226,7 +228,11 @@ export function EventDetailsScreen({ event, interested, attending, attended, onT
             <Ionicons name="person-add-outline" size={14} color={colors.primary} />
             <AppText style={[styles.invitePillText, { color: colors.primary }]}>Invite</AppText>
           </Pressable>
-          <Pressable onPress={handleShare} style={[styles.shareButton, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Share event"
+            onPress={handleShare}
+            style={[styles.shareButton, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <Ionicons name="share-social-outline" size={16} color={colors.primary} />
           </Pressable>
         </View>
@@ -246,6 +252,8 @@ export function EventDetailsScreen({ event, interested, attending, attended, onT
       {/* See event host - Navigates to own profile tab if self, or opens popup modal if other */}
       {resolvedHost.username && (
         <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`View profile for @${resolvedHost.username}`}
           onPress={handlePressHost}
           style={styles.hostInlineRow}
         >
@@ -272,7 +280,9 @@ export function EventDetailsScreen({ event, interested, attending, attended, onT
           <AppText style={[styles.infoMain, { color: colors.text }]}>{event.date}</AppText>
           <AppText style={[styles.infoSub, { color: colors.muted }]}>{event.time}</AppText>
         </View>
-        <Pressable 
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Add event to calendar"
           onPress={handleAddToCalendar}
           disabled={openingCalendar || unavailable}
           style={[styles.mapButton, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -288,7 +298,9 @@ export function EventDetailsScreen({ event, interested, attending, attended, onT
           <AppText style={[styles.infoMain, { color: colors.text }]}>{event.venue}</AppText>
           <AppText style={[styles.infoSub, { color: colors.muted }]}>{event.address || event.location}</AppText>
         </View>
-        <Pressable 
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Open event location in maps"
           onPress={handleOpenMaps}
           disabled={openingMap}
           style={[styles.mapButton, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -344,6 +356,8 @@ export function EventDetailsScreen({ event, interested, attending, attended, onT
           <View style={styles.modalHeader}>
             <AppText style={[styles.modalTitle, { color: colors.text }]}>Host Profile</AppText>
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="Close host profile"
               onPress={closeHostModal}
               style={styles.closeBtn}
             >

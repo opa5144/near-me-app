@@ -15,22 +15,26 @@ import { fetchEventPage } from '../../api/eventDiscovery';
 import { usePreferences } from '../../context/PreferencesContext';
 import { isAvailableEvent } from '../../utils/eventAvailability';
 
-export function HomeScreen({
-  interestedEvents,
-  onOpenEvent,
-  onOpenCategory,
-  onSeeAll,
-  hostedEvents,
-  onOpenNotifications
-}: {
+interface HomeScreenProps {
   events: EventItem[];
-  hostedEvents: EventItem[];
   interestedEvents: EventItem[];
+  hostedEvents: EventItem[];
   onOpenEvent: (event: EventItem) => void;
   onOpenCategory: (category: string | null) => void;
   onSeeAll: () => void;
   onOpenNotifications: () => void;
-}) {
+}
+
+export function HomeScreen({
+  events,
+  interestedEvents,
+  hostedEvents,
+  onOpenEvent,
+  onOpenCategory,
+  onSeeAll,
+  onOpenNotifications
+}: HomeScreenProps) {
+
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
   const { preferences, loading: preferencesLoading, error: preferencesError, refreshPreferences } = usePreferences();
@@ -129,7 +133,7 @@ export function HomeScreen({
       showsVerticalScrollIndicator={false}
     >
       <View style={styles.welcomeRow}>
-        <Text style={[styles.welcome, { color: colors.muted }]}>Welcome back!</Text>
+        <Text style={[styles.welcome, { color: colors.muted, fontWeight: 'bold' }]}>Welcome back!</Text>
         <NotificationBell onPress={onOpenNotifications} />
       </View>
 

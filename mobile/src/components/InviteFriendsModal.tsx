@@ -66,7 +66,7 @@ export function InviteFriendsModal({ visible, eventId, eventTitle, onClose }: In
               To {eventTitle}
             </AppText>
           </View>
-          <TouchableOpacity onPress={onClose}>
+          <TouchableOpacity onPress={onClose} accessibilityRole="button" accessibilityLabel="Close invite friends">
             <Ionicons name="close-circle" size={26} color={colors.muted} />
           </TouchableOpacity>
         </View>
@@ -87,7 +87,8 @@ export function InviteFriendsModal({ visible, eventId, eventTitle, onClose }: In
               const isInvited = invitedIds.has(item.id);
               return (
                 <View style={[styles.row, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                  <Image source={{ uri: item.avatar }} style={styles.avatar} />
+                  <Image source={{ uri: item.avatar }} style={styles.avatar}
+                    accessibilityLabel={`${item.name}'s profile picture`} accessible={true} />
                   <View style={{ flex: 1 }}>
                     <AppText style={{ fontWeight: '800', color: colors.text }}>{item.name}</AppText>
                     <AppText style={{ fontSize: 11, color: colors.muted }}>@{item.username}</AppText>
@@ -95,6 +96,8 @@ export function InviteFriendsModal({ visible, eventId, eventTitle, onClose }: In
                   <TouchableOpacity
                     disabled={isInvited || sendingId !== null}
                     onPress={() => handleInvite(item)}
+                    accessibilityRole="button"
+                    accessibilityLabel={isInvited ? `Invitation sent to ${item.name}` : sendingId === item.id ? `Sending invitation to ${item.name}` : `Invite ${item.name}`}
                     style={[
                       styles.inviteBtn,
                       {

@@ -22,7 +22,7 @@ function PhotoImage({ uri, label, full = false, headers }: { uri: string; label:
   const [failed, setFailed] = useState(false);
   useEffect(() => setFailed(false), [uri, headers?.Authorization]);
   return failed ? <View style={styles.unavailable}><Text style={{ color: colors.muted }}>Photo unavailable</Text></View>
-    : <Image source={{ uri, headers }} accessibilityLabel={label} onError={() => setFailed(true)} style={styles.image} resizeMode={full ? 'contain' : 'cover'} />;
+    : <Image source={{ uri, headers }} accessibilityLabel={label} accessible={true} onError={() => setFailed(true)} style={styles.image} resizeMode={full ? 'contain' : 'cover'} />;
 }
 
 // One display serves event/store details and read-only history without navigation params.

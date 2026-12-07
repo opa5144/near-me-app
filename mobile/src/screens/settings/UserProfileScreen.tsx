@@ -160,7 +160,7 @@ export function UserProfileScreen({ navigation, events, onOpenEvent, onOpenNotif
 
       {/* Top Private Actions Row */}
       <View style={styles.topActionsRow}>
-        <TouchableOpacity style={[styles.topIconButton, { backgroundColor: colors.surface, borderColor: colors.border }]} activeOpacity={0.8} onPress={() => navigation.navigate('Account')}>
+        <TouchableOpacity style={[styles.topIconButton, { backgroundColor: colors.surface, borderColor: colors.border }]} activeOpacity={0.8} accessibilityRole="button" accessibilityLabel="Edit profile" onPress={() => navigation.navigate('Account')}>
           <Ionicons name="create-outline" size={16} color={colors.text} style={styles.editIcon} />
           <AppText variant="bodyMedium" style={styles.topIconText}>Edit</AppText>
         </TouchableOpacity>
@@ -168,6 +168,8 @@ export function UserProfileScreen({ navigation, events, onOpenEvent, onOpenNotif
           <TouchableOpacity
             style={[styles.topIconButtonCircle, { backgroundColor: colors.surface, borderColor: colors.border }]}
             activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel="Open settings"
             onPress={() => navigation.navigate('Settings')}
           >
             <Ionicons name="settings-outline" size={19} color={colors.text} />
@@ -176,6 +178,8 @@ export function UserProfileScreen({ navigation, events, onOpenEvent, onOpenNotif
           <TouchableOpacity
             style={[styles.topIconButtonCircle, { backgroundColor: colors.surface, borderColor: colors.border }]}
             activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel="Share profile"
             onPress={async () => {
               try {
                 const profileId = user?.username || 'me';
@@ -196,7 +200,7 @@ export function UserProfileScreen({ navigation, events, onOpenEvent, onOpenNotif
       {profileLoading && !user && <ActivityIndicator color={colors.primary} />}
       {/* Profile Avatar and Info */}
       <View style={styles.profileHeader}>
-        <TouchableOpacity activeOpacity={0.8} onPress={handlePickAvatar} disabled={savingAvatar} style={[styles.avatarFrame, { borderColor: colors.border }]}>
+        <TouchableOpacity activeOpacity={0.8} onPress={handlePickAvatar} disabled={savingAvatar} accessibilityRole="button" accessibilityLabel="Change profile photo" style={[styles.avatarFrame, { borderColor: colors.border }]}>
           <Image source={{ uri: avatarUri }} style={styles.avatarImage} />
           <View style={[styles.cameraBadge, { backgroundColor: colors.primary }]}>
             <Ionicons name="camera" size={11} color="#FFFFFF" />
@@ -213,6 +217,8 @@ export function UserProfileScreen({ navigation, events, onOpenEvent, onOpenNotif
         <TouchableOpacity
           activeOpacity={0.75}
           onPress={() => navigation.navigate('Account')}
+          accessibilityRole="button"
+          accessibilityLabel={bioText ? 'Edit profile bio' : 'Add profile bio'}
           style={styles.bioSection}
         >
           {bioText ? (
@@ -248,11 +254,11 @@ export function UserProfileScreen({ navigation, events, onOpenEvent, onOpenNotif
           <Ionicons name="ticket-outline" size={22} color={colors.primary} />
           <AppText variant="bodyMedium" style={styles.miniCardTitle}>Tickets</AppText>
         </TouchableOpacity>
-        <TouchableOpacity style={[styles.miniCard, { backgroundColor: colors.surface, borderColor: colors.border }]} activeOpacity={0.7} onPress={() => setShowFriendsModal(true)}>
+        <TouchableOpacity style={[styles.miniCard, { backgroundColor: colors.surface, borderColor: colors.border }]} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel={`Open friends. ${friends.length} friends`} onPress={() => setShowFriendsModal(true)}>
           <Ionicons name="people-outline" size={22} color={colors.primary} />
           <AppText variant="bodyMedium" style={styles.miniCardTitle}>Friends ({friends.length})</AppText>
         </TouchableOpacity>
-        <TouchableOpacity style={[styles.miniCard, { backgroundColor: colors.surface, borderColor: colors.border }]} activeOpacity={0.7} onPress={() => setShowInboxModal(true)}>
+        <TouchableOpacity style={[styles.miniCard, { backgroundColor: colors.surface, borderColor: colors.border }]} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel={`Open inbox${unreadCount > 0 ? `, ${unreadCount} unread` : ''}`} onPress={() => setShowInboxModal(true)}>
           <Ionicons name="chatbubble-ellipses-outline" size={22} color={colors.primary} />
           <AppText variant="bodyMedium" style={styles.miniCardTitle}>Inbox{unreadCount > 0 ? ` · ${unreadCount > 99 ? '99+' : unreadCount}` : ''}</AppText>
         </TouchableOpacity>
@@ -264,11 +270,11 @@ export function UserProfileScreen({ navigation, events, onOpenEvent, onOpenNotif
 
       {/* Tabs Row */}
       <View style={[styles.tabsRow, { borderBottomColor: colors.border }]}>
-        <TouchableOpacity style={styles.tabButton} activeOpacity={0.8} onPress={() => setActiveTab('interested')}>
+        <TouchableOpacity style={styles.tabButton} activeOpacity={0.8} accessibilityRole="tab" accessibilityState={{ selected: activeTab === 'interested' }} onPress={() => setActiveTab('interested')}>
           <AppText variant="bodyLarge" color={activeTab === 'interested' ? colors.text : colors.muted} style={activeTab === 'interested' ? styles.activeTabText : styles.inactiveTabText}>Interested Events</AppText>
           {activeTab === 'interested' && <View style={[styles.activeIndicator, { backgroundColor: colors.text }]} />}
         </TouchableOpacity>
-        <TouchableOpacity style={styles.tabButton} activeOpacity={0.8} onPress={() => setActiveTab('attended')}>
+        <TouchableOpacity style={styles.tabButton} activeOpacity={0.8} accessibilityRole="tab" accessibilityState={{ selected: activeTab === 'attended' }} onPress={() => setActiveTab('attended')}>
           <AppText variant="bodyLarge" color={activeTab === 'attended' ? colors.text : colors.muted} style={activeTab === 'attended' ? styles.activeTabText : styles.inactiveTabText}>Attended Events</AppText>
           {activeTab === 'attended' && <View style={[styles.activeIndicator, { backgroundColor: colors.text }]} />}
         </TouchableOpacity>
@@ -312,12 +318,12 @@ export function UserProfileScreen({ navigation, events, onOpenEvent, onOpenNotif
         <View style={[styles.modalContainer, { backgroundColor: colors.background }]}>
           <View style={styles.modalHeader}>
             <AppText variant="headerMedium" style={{ color: colors.text, fontWeight: '900' }}>Friends Hub</AppText>
-            <TouchableOpacity onPress={() => setShowFriendsModal(false)}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close Friends Hub" onPress={() => setShowFriendsModal(false)}>
               <Ionicons name="close-circle" size={26} color={colors.muted} />
             </TouchableOpacity>
           </View>
 
-          <TouchableOpacity style={[styles.inviteBanner, { backgroundColor: colors.surface, borderColor: colors.border }]} onPress={() => Share.share({ message: 'Join me on NearMe!' })}>
+          <TouchableOpacity style={[styles.inviteBanner, { backgroundColor: colors.surface, borderColor: colors.border }]} accessibilityRole="button" accessibilityLabel="Invite friends to NearMe" onPress={() => Share.share({ message: 'Join me on NearMe!' })}>
             <Ionicons name="person-add" size={18} color={colors.primary} />
             <View style={{ flex: 1 }}>
               <AppText style={{ fontWeight: '800', color: colors.text, fontSize: 13 }}>Invite Friends to NearMe</AppText>
@@ -327,10 +333,10 @@ export function UserProfileScreen({ navigation, events, onOpenEvent, onOpenNotif
           </TouchableOpacity>
 
           <View style={[styles.modalSubTabs, { borderBottomColor: colors.border }]}>
-            <TouchableOpacity onPress={() => setFriendsSubTab('friends')} style={[styles.subTab, friendsSubTab === 'friends' && { borderBottomColor: colors.primary, borderBottomWidth: 2 }]}>
+            <TouchableOpacity accessibilityRole="tab" accessibilityState={{ selected: friendsSubTab === 'friends' }} onPress={() => setFriendsSubTab('friends')} style={[styles.subTab, friendsSubTab === 'friends' && { borderBottomColor: colors.primary, borderBottomWidth: 2 }]}>
               <AppText style={{ fontWeight: '800', color: friendsSubTab === 'friends' ? colors.primary : colors.muted }}>My Friends ({friends.length})</AppText>
             </TouchableOpacity>
-            <TouchableOpacity onPress={() => setFriendsSubTab('requests')} style={[styles.subTab, friendsSubTab === 'requests' && { borderBottomColor: colors.primary, borderBottomWidth: 2 }]}>
+            <TouchableOpacity accessibilityRole="tab" accessibilityState={{ selected: friendsSubTab === 'requests' }} onPress={() => setFriendsSubTab('requests')} style={[styles.subTab, friendsSubTab === 'requests' && { borderBottomColor: colors.primary, borderBottomWidth: 2 }]}>
               <AppText style={{ fontWeight: '800', color: friendsSubTab === 'requests' ? colors.primary : colors.muted }}>Friend Requests ({friendRequests.length})</AppText>
             </TouchableOpacity>
           </View>
@@ -348,6 +354,8 @@ export function UserProfileScreen({ navigation, events, onOpenEvent, onOpenNotif
               renderItem={({ item }) => (
                 <TouchableOpacity
                   activeOpacity={0.8}
+                  accessibilityRole="button"
+                  accessibilityLabel={`View profile for ${item.name}`}
                   onPress={() => setSelectedFriend(item)}
                   style={[styles.modalItem, { backgroundColor: colors.surface, borderColor: colors.border }]}
                 >
@@ -388,7 +396,7 @@ export function UserProfileScreen({ navigation, events, onOpenEvent, onOpenNotif
         <View style={[styles.modalContainer, { backgroundColor: colors.background, paddingTop: 16 }]}>
           <View style={styles.modalHeader}>
             <AppText variant="headerMedium" style={{ color: colors.text, fontWeight: '900' }}>Friend Profile</AppText>
-            <TouchableOpacity onPress={closeFriendProfile}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close friend profile" onPress={closeFriendProfile}>
               <Ionicons name="close-circle" size={28} color={colors.muted} />
             </TouchableOpacity>
           </View>
@@ -414,16 +422,16 @@ export function UserProfileScreen({ navigation, events, onOpenEvent, onOpenNotif
         <View style={[styles.modalContainer, { backgroundColor: colors.background }]}>
           <View style={styles.modalHeader}>
             <AppText variant="headerMedium" style={{ color: colors.text, fontWeight: '900' }}>Inbox</AppText>
-            <TouchableOpacity onPress={() => setShowInboxModal(false)}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close inbox" onPress={() => setShowInboxModal(false)}>
               <Ionicons name="close-circle" size={26} color={colors.muted} />
             </TouchableOpacity>
           </View>
 
           <View style={[styles.modalSubTabs, { borderBottomColor: colors.border }]}>
-            <TouchableOpacity onPress={() => setInboxSubTab('notifications')} style={[styles.subTab, inboxSubTab === 'notifications' && { borderBottomColor: colors.primary, borderBottomWidth: 2 }]}>
+            <TouchableOpacity accessibilityRole="tab" accessibilityState={{ selected: inboxSubTab === 'notifications' }} onPress={() => setInboxSubTab('notifications')} style={[styles.subTab, inboxSubTab === 'notifications' && { borderBottomColor: colors.primary, borderBottomWidth: 2 }]}>
               <AppText style={{ fontWeight: '800', color: inboxSubTab === 'notifications' ? colors.primary : colors.muted }}>Notifications</AppText>
             </TouchableOpacity>
-            <TouchableOpacity onPress={() => setInboxSubTab('messages')} style={[styles.subTab, inboxSubTab === 'messages' && { borderBottomColor: colors.primary, borderBottomWidth: 2 }]}>
+            <TouchableOpacity accessibilityRole="tab" accessibilityState={{ selected: inboxSubTab === 'messages' }} onPress={() => setInboxSubTab('messages')} style={[styles.subTab, inboxSubTab === 'messages' && { borderBottomColor: colors.primary, borderBottomWidth: 2 }]}>
               <AppText style={{ fontWeight: '800', color: inboxSubTab === 'messages' ? colors.primary : colors.muted }}>Messages</AppText>
             </TouchableOpacity>
           </View>

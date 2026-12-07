@@ -41,6 +41,7 @@ export function StoreCard({ store, onPress, horizontal = false }: {
             source={{ uri: imageUri }}
             style={styles.bannerImage}
             accessibilityLabel={store.name}
+            accessible={true}
             onError={() => setImageFailed(true)}
           />
         ) : (
