@@ -6,7 +6,8 @@ import { useTheme } from '../context/ThemeContext';
 import { AppText } from './AppText';
 import { FieldError } from './FieldError';
 import { SelectionOverlay } from './SelectionOverlay';
-import { formatCalendarDate } from '../utils/dateFormat';
+import { formatCalendarDate, parseDisplayDate } from '../utils/dateFormat';
+import { localTodayKey } from '../utils/eventDay';
 
 interface DatePickerFieldProps {
   label: string;
@@ -31,17 +32,35 @@ export function DatePickerField({ label, date, onDateChange, minimumDate, maximu
   const [internalOpen, setInternalOpen] = useState(false);
   const visible = open ?? internalOpen;
   const [draft, setDraft] = useState(date);
-  const [calendarMonth, setCalendarMonth] = useState(date || maximumDate || minimumDate || new Date().toISOString().slice(0, 10));
+  const [calendarMonth, setCalendarMonth] = useState(date || maximumDate || minimumDate || localTodayKey());
   const [choosingYear, setChoosingYear] = useState(false);
   const [calendarVersion, setCalendarVersion] = useState(0);
-  const allowed = allowedDates === undefined ? null : new Set(allowedDates);
+  const withinBounds = (day: string) => parseDisplayDate(formatCalendarDate(day)) === day &&
+    (!minimumDate || day >= minimumDate) && (!maximumDate || day <= maximumDate);
+  // A marked allowed date must never re-enable a day outside the field's range.
+  const allowed = allowedDates === undefined ? null : new Set(allowedDates.filter(withinBounds));
+  const dayAllowed = (day: string) => withinBounds(day) && (!allowed || allowed.has(day));
   const wasOpen = useRef(false);
   useEffect(() => {
     if (visible && !wasOpen.current) {
-      const initial = allowedDates && !allowedDates.includes(date) ? [...allowedDates].sort()[0] || '' : date;
+      let initial = date;
+      if (allowedDates !== undefined) {
+        const validDays = allowedDates.filter(withinBounds).sort();
+        initial = validDays.includes(date) ? date : validDays[0] || '';
+      } else if (date) {
+        // Existing form values can age out of a moving minimum or maximum.
+        // Clamp the temporary selection; Cancel still retains the saved value.
+        if (minimumDate && initial < minimumDate) initial = minimumDate;
+        if (maximumDate && initial > maximumDate) initial = maximumDate;
+        if (!withinBounds(initial)) initial = '';
+      }
       setDraft(initial);
-      setCalendarMonth(initial || maximumDate || minimumDate || new Date().toISOString().slice(0, 10));
+      setCalendarMonth(initial || maximumDate || minimumDate || localTodayKey());
       setChoosingYear(false);
+      setCalendarVersion(version => version + 1);
+    } else if (visible && minimumDate && calendarMonth.slice(0, 7) < minimumDate.slice(0, 7)) {
+      // A moving minimum can advance to a new month while the picker is open.
+      setCalendarMonth(minimumDate);
       setCalendarVersion(version => version + 1);
     }
     wasOpen.current = visible;
@@ -49,13 +68,15 @@ export function DatePickerField({ label, date, onDateChange, minimumDate, maximu
 
   const setVisible = (value: boolean) => { setInternalOpen(value); onOpenChange?.(value); };
   const cancel = () => { setVisible(false); onBlur?.(date); };
-  const dayAllowed = (day: string) => (!allowed || allowed.has(day)) && (!minimumDate || day >= minimumDate) && (!maximumDate || day <= maximumDate);
+  // Optional form dates (such as DOB) may be cleared. Event-day pickers require
+  // a real allowed day, even when their current list of allowed dates is empty.
+  const canConfirm = draft ? dayAllowed(draft) : clearable && allowed === null;
   const done = () => {
-    if (allowed && (!draft || !dayAllowed(draft))) return;
+    if (disabled || choosingYear || !canConfirm) return;
     setVisible(false); onDateChange(draft); onBlur?.(draft);
   };
   const markedDates: Record<string, { disabled?: boolean; disableTouchEvent?: boolean; selected?: boolean; selectedColor?: string }> =
-    Object.fromEntries((allowedDates || []).map(day => [day, { disabled: false, disableTouchEvent: false }]));
+    Object.fromEntries([...(allowed || [])].map(day => [day, { disabled: false, disableTouchEvent: false }]));
   if (draft && dayAllowed(draft)) markedDates[draft] = { ...markedDates[draft], selected: true, selectedColor: colors.primary };
   const firstYear = minimumDate ? Number(minimumDate.slice(0, 4)) : new Date().getFullYear() - 120;
   const lastYear = maximumDate ? Number(maximumDate.slice(0, 4)) : Math.max(new Date().getFullYear() + 20, Number(calendarMonth.slice(0, 4)));
@@ -73,7 +94,7 @@ export function DatePickerField({ label, date, onDateChange, minimumDate, maximu
       </TouchableOpacity>
       <FieldError message={error} />
       </>}
-      <SelectionOverlay visible={visible && !disabled} title={label.replace(/\*$/, '')} onCancel={cancel} onDone={done} doneDisabled={choosingYear || Boolean(allowed && (!draft || !dayAllowed(draft)))}>
+      <SelectionOverlay visible={visible && !disabled} title={label.replace(/\*$/, '')} onCancel={cancel} onDone={done} doneDisabled={choosingYear || !canConfirm}>
         <TouchableOpacity accessibilityRole="button" onPress={() => setChoosingYear(value => !value)} style={styles.yearButton}>
           <AppText style={{ color: colors.primary, fontWeight: '700' }}>{choosingYear ? 'Back to calendar' : `Choose year (${calendarMonth.slice(0, 4)})`}</AppText>
         </TouchableOpacity>
@@ -91,12 +112,19 @@ export function DatePickerField({ label, date, onDateChange, minimumDate, maximu
           </TouchableOpacity>)}
         </View> : <Calendar key={calendarVersion} current={calendarMonth} minDate={minimumDate} maxDate={maximumDate}
           hideExtraDays enableSwipeMonths
+          disableArrowLeft={Boolean(minimumDate && calendarMonth.slice(0, 7) <= minimumDate.slice(0, 7))}
+          onPressArrowLeft={(previousMonth, visibleMonth) => {
+            const month = visibleMonth?.toString('yyyy-MM') || calendarMonth.slice(0, 7);
+            // Swipe and accessibility navigation use this callback directly,
+            // so disabling the arrow alone would not enforce the boundary.
+            if (!disabled && (!minimumDate || month > minimumDate.slice(0, 7))) previousMonth();
+          }}
           disabledByDefault={allowed !== null} disableAllTouchEventsForDisabledDays
           onMonthChange={(month: { dateString: string }) => setCalendarMonth(month.dateString)}
           theme={{ calendarBackground: colors.surface, textSectionTitleColor: colors.text, monthTextColor: colors.text, dayTextColor: colors.text,
             textDisabledColor: colors.border, todayTextColor: colors.primary, arrowColor: colors.primary,
             selectedDayBackgroundColor: colors.primary, selectedDayTextColor: '#FFFFFF', textMonthFontWeight: '800', textDayFontWeight: '600' }}
-          onDayPress={(day: { dateString: string }) => { if (dayAllowed(day.dateString)) setDraft(day.dateString); }}
+          onDayPress={(day: { dateString: string }) => { if (!disabled && dayAllowed(day.dateString)) setDraft(day.dateString); }}
           markedDates={markedDates} />}
         {clearable && <TouchableOpacity accessibilityRole="button" onPress={() => setDraft('')} style={styles.clearButton}>
           <AppText style={{ color: colors.primary, fontWeight: '700' }}>Clear date</AppText>

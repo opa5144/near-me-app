@@ -2,6 +2,10 @@
 
 Updated December 6, 2026.
 
+The subsequent [compact Plan and Surprise Me overlay update](compact-plans-and-surprise-overlay.md)
+replaces the separate Smart Plan button and moves discovery generation into its
+own full-screen flow. Friend schedule copying remains as described here.
+
 ## Behavior
 
 Accepted friends' profiles have a **Copy Day's Schedule** button immediately
@@ -24,25 +28,27 @@ flag. Existing interest on the current user's own registration is retained.
 Friendship and follow behavior are unchanged; no follow backfill was performed.
 
 The ordinary **Plan** timeline shows attending events only, initially on the
-earliest available event day. A calendar opens from the day control. Days without
-events are greyed out and cannot be selected. Ended events disappear while the
-screen stays open, and the day falls back to the earliest remaining event day if
-necessary. The view includes ongoing events until their end.
+earliest available event day from today onward. A calendar opens from the day
+control. Past days and days without events are disabled. Ended events disappear
+while the screen stays open, and the day falls back to the earliest remaining
+event day if necessary. Share and Calendar are beside the day control, followed
+immediately by the day's events.
 
-Existing saved/generated plans remain accessible, displayed one day at a time.
-Save, RSVP, Share, Calendar, and Maps operate on the visible day. Existing saved
-records are not rewritten simply by opening them.
+Existing saved plans remain accessible below the daily attending list, with their
+own day selection and Save/RSVP/Share/Calendar controls. Existing saved records are
+not rewritten simply by opening them.
 
-**Surprise Me!** opens its calendar before generation. Done requests up to 15
-matching candidate events for that date, then applies the existing total budget,
-category preferences, and travel checks. Date and registration-availability
-filters run before the backend samples candidates. A date with no matches shows
-an error under the control and keeps the previous plan. The calendar preserves
-the previous choice; an older venue start date can still match an ongoing event.
-Ended events are excluded regardless of the chosen date.
+**Surprise Me!** opens a full-screen calendar and generated event list. Choosing
+today or a future day requests up to 15 matching candidates, then applies the
+existing total budget, category preferences, and travel checks. Date and
+registration-availability filters run before the backend samples candidates.
+Users can remove draft events by swiping left, open details and return to their
+draft, and use the fixed Attend button to register. A date with no matches shows
+an error under the control. Past-day selection is blocked.
 
-**Smart Plan** keeps its saved-outing input (attending and interested), budget,
-preferences, and generation behavior. The full assistant card remains.
+The separate **Smart Plan** button is removed: the ordinary timeline already
+provides the chronological attending view. The assistant heading remains, with
+Surprise Me guidance and the existing budget/preferences choices.
 
 Calendar Done confirms the temporary date; Cancel and Android Back discard it.
 Display dates remain MM/DD/YYYY. Requests and calendar keys use YYYY-MM-DD.
@@ -110,8 +116,8 @@ Restart the backend and reload mobile. For manual review:
 4. Open Plan with attending and interested events on several days. Check that
    the ordinary timeline contains attending only, defaults to the earliest day,
    and greys out non-event days. Check an event expiring while the screen is open.
-5. Tap Surprise Me, cancel, then choose a date and press Done. Check every result
-   belongs to that venue date. Try a date with no matching events and verify the
-   previous plan is retained with an error below the control.
-6. Check Smart Plan, saved itineraries, and the visible day's Save/Share/RSVP/
-   Calendar/Maps actions remain accessible.
+5. Open Surprise Me and choose a date. Check that results belong to that venue
+   date, past dates cannot be selected, removed items stay removed after opening
+   details and returning, and Attend stays visible while the list scrolls.
+6. Check saved itineraries and their own Save/Share/RSVP/Calendar controls, the
+   daily toolbar, and Surprise Me's Save plan/Maps actions remain accessible.

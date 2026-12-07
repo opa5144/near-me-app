@@ -26,6 +26,7 @@ import type { StoreItem as SampleStoreItem } from '../data/stores';
 import { HomeScreen } from '../screens/event/HomeScreen';
 import { SearchScreen } from '../screens/event/SearchScreen';
 import { ItineraryScreen } from '../screens/event/ItineraryScreen';
+import { SurprisePlanScreen } from '../screens/event/SurprisePlanScreen';
 import { EventDetailsScreen } from '../screens/event/EventDetailsScreen';
 
 import { EventHostScreen } from '../screens/host/EventHostScreen';
@@ -51,7 +52,8 @@ import { TicketsScreen } from '../screens/event/TicketsScreen';
 import { FriendRequestScreen } from '../screens/settings/FriendRequestScreen';
 
 export type RootStackParamList = {
-  MainTabs: undefined;
+  MainTabs: { planDayRequest?: { day: string; requestId: number } } | undefined;
+  SurprisePlan: { budgetId: string; respectPreferences: boolean };
   EventDetails: { eventId: string };
   EventHostDetail: { eventId: string };
   EditEvent: { eventId: string };
@@ -228,7 +230,7 @@ function HostNavigator() {
   );
 }
 
-function TabNavigator() {
+function TabNavigator({ route }: NativeStackScreenProps<RootStackParamList, 'MainTabs'>) {
   const { events, myEvents, interestedEventIds, attendingEventIds } = useEvents();
   const [categoryRequest, setCategoryRequest] = useState<{ category: string | null; requestId: number }>();
   const categoryRequestId = useRef(0);
@@ -284,6 +286,8 @@ function TabNavigator() {
             <ScreenContainer style={{ paddingHorizontal: 0 }}>
               <ItineraryScreen
                 events={plannedEvents}
+                dayRequest={route.params?.planDayRequest}
+                onOpenSurprise={options => props.navigation.navigate('SurprisePlan', options)}
                 onOpenEvent={event => props.navigation.navigate('EventDetails', { eventId: event.id })}
               />
             </ScreenContainer>
@@ -550,6 +554,12 @@ function RootNavigator() {
       animation: 'fade'
     }}>
       <RootStack.Screen name="MainTabs" component={TabNavigator} />
+      <RootStack.Screen name="SurprisePlan" options={{ presentation: 'fullScreenModal', gestureEnabled: false }}>
+        {props => <SurprisePlanScreen budgetId={props.route.params?.budgetId} respectPreferences={props.route.params?.respectPreferences}
+          onBack={() => props.navigation.goBack()}
+          onOpenEvent={event => props.navigation.push('EventDetails', { eventId: event.id })}
+          onAttended={day => props.navigation.popTo('MainTabs', { planDayRequest: { day, requestId: Date.now() } })} />}
+      </RootStack.Screen>
       <RootStack.Screen name="EventDetails" component={EventDetailsRoute} />
       <RootStack.Screen name="EventHostDetail" component={EventHostDetailsRoute} />
       <RootStack.Screen name="StoreDetails" component={StoreDetailsRoute} />
