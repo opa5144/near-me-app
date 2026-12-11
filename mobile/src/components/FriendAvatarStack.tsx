@@ -38,7 +38,8 @@ export function FriendAvatarStack({ friendsAttending, onPress, compact = false }
     <Pressable
       onPress={onPress}
       accessibilityRole={onPress ? 'button' : 'text'}
-      accessibilityLabel={label}
+      accessibilityLabel={compact ? `${displayLabel}. ${label}` : displayLabel}
+      accessibilityHint={onPress ? 'Opens the friend invitation options for this event.' : undefined}
       pointerEvents={onPress ? 'auto' : 'none'}
       style={[styles.container, { backgroundColor: colors.surface, borderColor: colors.border }, compact && styles.compactContainer]}
     >

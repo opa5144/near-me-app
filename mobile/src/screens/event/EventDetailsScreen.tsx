@@ -254,7 +254,8 @@ export function EventDetailsScreen({ event, interested, attending, attended, onT
       {resolvedHost.username && (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`View profile for @${resolvedHost.username}`}
+          accessibilityLabel={`Hosted by @${resolvedHost.username}`}
+          accessibilityHint="Opens the host's profile."
           onPress={handlePressHost}
           style={styles.hostInlineRow}
         >
@@ -283,7 +284,9 @@ export function EventDetailsScreen({ event, interested, attending, attended, onT
         </View>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Add event to calendar"
+          accessibilityLabel={`${openingCalendar ? 'Opening...' : 'Add to Calendar'}: ${event.title}`}
+          accessibilityHint="Opens your calendar to add this event."
+          accessibilityState={{ disabled: openingCalendar || unavailable, busy: openingCalendar }}
           onPress={handleAddToCalendar}
           disabled={openingCalendar || unavailable}
           style={[styles.mapButton, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -301,7 +304,9 @@ export function EventDetailsScreen({ event, interested, attending, attended, onT
         </View>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Open event location in maps"
+          accessibilityLabel={`${openingMap ? 'Opening...' : 'Map'}: ${event.venue}`}
+          accessibilityHint="Opens the event's address in maps."
+          accessibilityState={{ disabled: openingMap, busy: openingMap }}
           onPress={handleOpenMaps}
           disabled={openingMap}
           style={[styles.mapButton, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -393,23 +398,23 @@ export function EventDetailsScreen({ event, interested, attending, attended, onT
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 20, flexGrow: 1 },
-  topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
+  topBar: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
   topBarActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   backButton: { paddingHorizontal: 8, marginLeft: -8 },
   backText: { fontWeight: '800', fontSize: 14 },
-  invitePillButton: { height: 34, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, flexDirection: 'row', alignItems: 'center', gap: 5 },
+  invitePillButton: { minHeight: 48, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10, borderWidth: 1, flexDirection: 'row', alignItems: 'center', gap: 5 },
   invitePillText: { fontSize: 12, fontWeight: '800' },
-  shareButton: { width: 34, height: 34, borderRadius: 10, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  shareButton: { width: 48, height: 48, borderRadius: 10, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   categoryList: { flexDirection: 'row', flexWrap: 'wrap', gap: 5, alignItems: 'center', marginBottom: 6 },
   photoCategory: { fontSize: 10, fontWeight: '700', borderWidth: 1, borderRadius: 7, paddingHorizontal: 6, paddingVertical: 3 },
-  titleRow: { flexDirection: 'row', gap: 8, alignItems: 'flex-start', marginBottom: 6 },
-  title: { flex: 1, minWidth: 0, fontSize: 22, fontWeight: '900', lineHeight: 27 },
-  price: { flexShrink: 0, fontSize: 15, fontWeight: '900', marginTop: 3 },
+  titleRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'flex-start', marginBottom: 6 },
+  title: { flexGrow: 1, flexShrink: 1, flexBasis: '60%', minWidth: 0, fontSize: 22, fontWeight: '900', lineHeight: 27 },
+  price: { flexShrink: 1, maxWidth: '100%', fontSize: 15, fontWeight: '900', marginTop: 3 },
   hostInlineRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 },
   hostInlineAvatar: { width: 22, height: 22, borderRadius: 11 },
-  info: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8, borderBottomWidth: 1 },
+  info: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, paddingVertical: 8, borderBottomWidth: 1 },
   infoIcon: { width: 20, textAlign: 'center' },
-  infoText: { flex: 1, minWidth: 0 },
+  infoText: { flexGrow: 1, flexShrink: 1, flexBasis: '45%', minWidth: 0 },
   infoMain: { fontSize: 12, fontWeight: '800' },
   infoSub: { fontSize: 11, marginTop: 3 },
   selectionRow: { flexDirection: 'row', gap: 8, marginTop: 10, marginBottom: 12 },
@@ -418,8 +423,8 @@ const styles = StyleSheet.create({
   selectionNotice: { marginTop: 8, marginBottom: 6 },
   section: { fontSize: 16, fontWeight: '900', marginTop: 6, marginBottom: 6 },
   description: { fontSize: 12, lineHeight: 19, marginBottom: 12 },
-  mapButton: { flexDirection: 'row', gap: 4, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  mapButtonText: { fontSize: 11, fontWeight: '800' },
+  mapButton: { flexDirection: 'row', flexShrink: 1, maxWidth: '100%', minHeight: 48, gap: 4, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  mapButtonText: { flexShrink: 1, fontSize: 11, fontWeight: '800' },
   modalWrapper: { flex: 1, paddingTop: 12 },
   modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, marginBottom: 6 },
   modalTitle: { fontSize: 18, fontWeight: '900' },

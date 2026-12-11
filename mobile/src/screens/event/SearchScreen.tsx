@@ -275,11 +275,13 @@ export function SearchScreen({
           </View> : filteredEvents.map(event => <EventCard key={event.id} event={event} horizontal
             isOwnEvent={isOwnedEvent(event, currentUserId)} onPress={() => onOpenEvent(event)} />)}
           {(filteredEvents.length > 0 || pagination.hasPrevious || pagination.hasNext) && !eventsError && <View style={styles.pagination}>
-            <AppButton title="Previous" variant="secondary" minHeight={44}
+            <AppButton title="Previous page" accessibilityLabel={`Previous page, event results page ${Math.max(1, pageNumber - 1)}`}
+              style={styles.pageButton} textStyle={styles.pageButtonText} variant="secondary" minHeight={44}
               disabled={eventsLoading || !pagination.hasPrevious || Boolean(priceError)}
               onPress={() => changePage(pagination.previousCursor, Math.max(1, pageNumber - 1))} />
             <Text accessibilityLiveRegion="polite" style={[styles.pageNumber, { color: colors.text }]}>Page {pageNumber}</Text>
-            <AppButton title="Next" variant="secondary" minHeight={44}
+            <AppButton title="Next page" accessibilityLabel={`Next page, event results page ${pageNumber + 1}`}
+              style={styles.pageButton} textStyle={styles.pageButtonText} variant="secondary" minHeight={44}
               disabled={eventsLoading || !pagination.hasNext || Boolean(priceError)}
               onPress={() => changePage(pagination.nextCursor, pageNumber + 1)} />
           </View>}
@@ -311,7 +313,9 @@ const styles = StyleSheet.create({
   results: { fontSize: 15, fontWeight: '900' },
   count: { fontSize: 11, flexShrink: 1, textAlign: 'right' },
   empty: { fontSize: 13, paddingVertical: 24, lineHeight: 20 },
-  pagination: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 6 },
+  pagination: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 6 },
+  pageButton: { flexGrow: 1, flexBasis: 100, paddingHorizontal: 10 },
+  pageButtonText: { textAlign: 'center' },
   pageNumber: { fontSize: 12, fontWeight: '700' },
   loading: { paddingVertical: 24 },
   storeHeading: { marginBottom: 8 },

@@ -202,7 +202,7 @@ export function UserProfileScreen({ navigation, events, onOpenEvent, onOpenNotif
       {/* Profile Avatar and Info */}
       <View style={styles.profileHeader}>
         <TouchableOpacity activeOpacity={0.8} onPress={handlePickAvatar} disabled={savingAvatar} accessibilityRole="button" accessibilityLabel="Change profile photo" style={[styles.avatarFrame, { borderColor: colors.border }]}>
-          <Image source={{ uri: avatarUri }} style={styles.avatarImage} />
+          <Image source={{ uri: avatarUri }} accessible={false} style={styles.avatarImage} />
           <View style={[styles.cameraBadge, { backgroundColor: colors.primary }]}>
             <Ionicons name="camera" size={11} color={colors.onPrimary} accessible={false} />
           </View>
@@ -219,7 +219,8 @@ export function UserProfileScreen({ navigation, events, onOpenEvent, onOpenNotif
           activeOpacity={0.75}
           onPress={() => navigation.navigate('Account')}
           accessibilityRole="button"
-          accessibilityLabel={bioText ? 'Edit profile bio' : 'Add profile bio'}
+          accessibilityLabel={bioText || 'Add a short bio to introduce yourself'}
+          accessibilityHint={bioText ? 'Opens Account settings to edit your bio.' : 'Opens Account settings to add your bio.'}
           style={styles.bioSection}
         >
           {bioText ? (
@@ -251,15 +252,15 @@ export function UserProfileScreen({ navigation, events, onOpenEvent, onOpenNotif
 
       {/* Private Dashboard Cards */}
       <View style={styles.tripleCardRow}>
-        <TouchableOpacity style={[styles.miniCard, { backgroundColor: colors.surface, borderColor: colors.border }]} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel="Open my tickets" onPress={() => navigation.navigate('Tickets')}>
+        <TouchableOpacity style={[styles.miniCard, { backgroundColor: colors.surface, borderColor: colors.border }]} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel="Tickets" accessibilityHint="Opens your event tickets." onPress={() => navigation.navigate('Tickets')}>
           <Ionicons name="ticket-outline" size={22} color={colors.primary} />
           <AppText variant="bodyMedium" style={styles.miniCardTitle}>Tickets</AppText>
         </TouchableOpacity>
-        <TouchableOpacity style={[styles.miniCard, { backgroundColor: colors.surface, borderColor: colors.border }]} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel={`Open friends. ${friends.length} friends`} onPress={() => setShowFriendsModal(true)}>
+        <TouchableOpacity style={[styles.miniCard, { backgroundColor: colors.surface, borderColor: colors.border }]} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel={`Friends (${friends.length})`} accessibilityHint="Opens the Friends Hub." onPress={() => setShowFriendsModal(true)}>
           <Ionicons name="people-outline" size={22} color={colors.primary} />
           <AppText variant="bodyMedium" style={styles.miniCardTitle}>Friends ({friends.length})</AppText>
         </TouchableOpacity>
-        <TouchableOpacity style={[styles.miniCard, { backgroundColor: colors.surface, borderColor: colors.border }]} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel={`Open inbox${unreadCount > 0 ? `, ${unreadCount} unread` : ''}`} onPress={() => setShowInboxModal(true)}>
+        <TouchableOpacity style={[styles.miniCard, { backgroundColor: colors.surface, borderColor: colors.border }]} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel={`Inbox${unreadCount > 0 ? ` · ${unreadCount > 99 ? '99+' : unreadCount}` : ''}`} accessibilityHint={`Opens notifications. ${unreadCount} unread.`} onPress={() => setShowInboxModal(true)}>
           <Ionicons name="chatbubble-ellipses-outline" size={22} color={colors.primary} />
           <AppText variant="bodyMedium" style={styles.miniCardTitle}>Inbox{unreadCount > 0 ? ` · ${unreadCount > 99 ? '99+' : unreadCount}` : ''}</AppText>
         </TouchableOpacity>
@@ -324,13 +325,13 @@ export function UserProfileScreen({ navigation, events, onOpenEvent, onOpenNotif
             </TouchableOpacity>
           </View>
 
-          <TouchableOpacity style={[styles.inviteBanner, { backgroundColor: colors.surface, borderColor: colors.border }]} accessibilityRole="button" accessibilityLabel="Invite friends to NearMe" onPress={() => Share.share({ message: 'Join me on NearMe!' })}>
-            <Ionicons name="person-add" size={18} color={colors.primary} />
+          <TouchableOpacity style={[styles.inviteBanner, { backgroundColor: colors.surface, borderColor: colors.border }]} accessibilityRole="button" accessibilityHint="Opens sharing options for your NearMe invite link." onPress={() => Share.share({ message: 'Join me on NearMe!' })}>
+            <Ionicons name="person-add" size={18} color={colors.primary} accessible={false} />
             <View style={{ flex: 1 }}>
               <AppText style={{ fontWeight: '800', color: colors.text, fontSize: 13 }}>Invite Friends to NearMe</AppText>
               <AppText style={{ fontSize: 11, color: colors.muted }}>Share your invite link with friends</AppText>
             </View>
-            <Ionicons name="share-outline" size={16} color={colors.primary} />
+            <Ionicons name="share-outline" size={16} color={colors.primary} accessible={false} />
           </TouchableOpacity>
 
           <View style={[styles.modalSubTabs, { borderBottomColor: colors.border }]}>
@@ -356,16 +357,16 @@ export function UserProfileScreen({ navigation, events, onOpenEvent, onOpenNotif
                 <TouchableOpacity
                   activeOpacity={0.8}
                   accessibilityRole="button"
-                  accessibilityLabel={`View profile for ${item.name}`}
+                  accessibilityHint="Opens this friend's profile."
                   onPress={() => setSelectedFriend(item)}
                   style={[styles.modalItem, { backgroundColor: colors.surface, borderColor: colors.border }]}
                 >
-                  <Image source={{ uri: item.avatar }} style={styles.friendAvatar} />
+                  <Image source={{ uri: item.avatar }} accessible={false} style={styles.friendAvatar} />
                   <View style={{ flex: 1 }}>
                     <AppText style={{ fontWeight: '800', color: colors.text }} numberOfLines={1}>{item.name}</AppText>
                     <AppText style={{ fontSize: 11, color: colors.muted }} numberOfLines={1}>@{item.username}</AppText>
                   </View>
-                  <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+                  <Ionicons name="chevron-forward" size={18} color={colors.muted} accessible={false} />
                 </TouchableOpacity>
               )}
             />

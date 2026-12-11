@@ -3,9 +3,12 @@
     "name": "mobile",
     "slug": "mobile",
     "version": "1.0.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
+    "extra": {
+      "apiBaseUrl": "https://indianapolis-brooks-are-unique.trycloudflare.com/api"
+    },
     "ios": {
       "supportsTablet": true
     },

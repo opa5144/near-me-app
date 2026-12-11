@@ -27,7 +27,9 @@ export function SelectionOverlay({ visible, title, onCancel, onDone, doneDisable
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onCancel}
       onShow={() => focusAccessibilityTarget(heading.current)} statusBarTranslucent navigationBarTranslucent>
-      <View style={styles.backdrop}>
+      {/* Native modals use a separate window, so keep controls clear of the
+          landscape cutout and side navigation bar as the device rotates. */}
+      <View style={[styles.backdrop, { paddingLeft: insets.left, paddingRight: insets.right }]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onCancel} accessible={false} importantForAccessibility="no" />
         <View accessibilityViewIsModal onAccessibilityEscape={onCancel}
           style={[styles.sheet, { backgroundColor: colors.surface, borderColor: colors.border, maxHeight: height - Math.max(insets.top, 16) - 12, paddingBottom: Math.max(insets.bottom, 12) }]}>

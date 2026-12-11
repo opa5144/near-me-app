@@ -2,14 +2,27 @@ import axios from 'axios';
 import Constants from 'expo-constants';
 import * as FileSystem from 'expo-file-system/legacy';
 
-// Use Expo's development-server host to reach the backend on the same computer.
-// Every helper below uses this shared /api base URL and the same session header.
+// Installed APKs use an explicit public API address. Expo development still
+// discovers the backend on the Metro computer unless an override is supplied.
+// The HTTPS test endpoint works directly from BrowserStack's remote devices.
 const hostUri = Constants.expoConfig?.hostUri || Constants.manifest?.debuggerHost;
 const ipAddress = hostUri ? hostUri.split(':')[0] : 'localhost';
+const configuredApiBaseUrl = Constants.expoConfig?.extra?.apiBaseUrl;
+const standaloneApiBaseUrl = typeof configuredApiBaseUrl === 'string' ? configuredApiBaseUrl.trim() : '';
+const requestedApiBaseUrl = process.env.EXPO_PUBLIC_API_URL?.trim() ||
+  (__DEV__ ? `http://${ipAddress}:5000/api` : standaloneApiBaseUrl);
 
-const API_BASE_URL = `http://${ipAddress}:5000/api`; 
+// Report invalid build configuration when a request is made, rather than
+// crashing the app at startup or sending account data to an unintended origin.
+const API_BASE_URL = (() => {
+  try {
+    const url = new URL(requestedApiBaseUrl);
+    if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) return undefined;
+    return url.toString().replace(/\/$/, '');
+  } catch { return undefined; }
+})();
 
-console.log('Connecting to Backend API at:', API_BASE_URL);
+if (API_BASE_URL) console.log('Connecting to Backend API at:', API_BASE_URL);
 
  
 
@@ -17,6 +30,13 @@ export const api = axios.create({
   baseURL: API_BASE_URL,
   timeout: 10000,
   headers: { 'Content-Type': 'application/json' },
+});
+
+api.interceptors.request.use(request => {
+  if (!API_BASE_URL) {
+    throw new axios.AxiosError('Invalid API address. Configure EXPO_PUBLIC_API_URL as an HTTP or HTTPS API URL without credentials, query parameters, or a fragment.', 'ERR_INVALID_URL', request);
+  }
+  return request;
 });
 
 export interface ScheduleRequest {

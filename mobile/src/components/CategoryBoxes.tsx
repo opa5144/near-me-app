@@ -19,15 +19,15 @@ const covers: Record<string, ImageSourcePropType> = {
   Art: require('../../assets/categories/art.jpg'),
 };
 
-// These are navigation shortcuts. A dark overlay and shadow keep the category
-// name readable across the full-cover photograph without checkbox state.
+// Keep the name on an opaque backing so every photo and pressed state has the
+// same text contrast. The rest of each category still shows its cover image.
 export function CategoryBoxes({ categories, onPressCategory }: Props) {
   const { colors } = useTheme();
   return <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.boxes}>
     {['All', ...categories].map(category => <Pressable key={category}
       accessibilityRole="button" accessibilityLabel={category === 'All' ? 'Browse all events in Search' : `Browse ${category} events in Search`}
       onPress={() => onPressCategory(category === 'All' ? null : category)}
-      style={({ pressed }) => [styles.box, { backgroundColor: colors.primary, borderColor: colors.border }, pressed && styles.pressed]}>
+      style={({ pressed }) => [styles.box, { backgroundColor: colors.primary, borderColor: pressed ? colors.primary : colors.border }]}>
       <ImageBackground source={covers[category] || covers.All} resizeMode="cover" style={styles.cover} accessible={false}>
         <View pointerEvents="none" style={styles.shade} />
         <View pointerEvents="none" style={styles.caption}>
@@ -44,7 +44,6 @@ const styles = StyleSheet.create({
   cover: { flex: 1, minHeight: 96 },
   shade: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(0, 0, 0, 0.56)' },
   caption: { flex: 1, minHeight: 96, justifyContent: 'flex-end', padding: 12 },
-  label: { color: '#FFFFFF', fontSize: 16, fontWeight: '900',
-    textShadowColor: 'rgba(0, 0, 0, 0.8)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 },
-  pressed: { opacity: 0.8 },
+  label: { alignSelf: 'flex-start', color: '#FFFFFF', backgroundColor: '#211D2B',
+    borderRadius: 6, paddingHorizontal: 6, paddingVertical: 3, fontSize: 16, fontWeight: '900' },
 });

@@ -58,10 +58,15 @@ export function NotificationInbox({ onOpenAction }: { onOpenAction: (action: Not
         onUpdated={invitationUpdated} onOpenEvent={openInvitedEvent} />}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refreshInbox} tintColor={colors.primary} colors={[colors.primary]} />}
       ListEmptyComponent={!error ? <Text style={[styles.empty, { color: colors.muted }]}>No notifications yet. Your event and friend updates will appear here.</Text> : undefined}
-      renderItem={({ item }) => {
+      renderItem={({ item, index }) => {
         const action = notificationAction(item);
         const created = new Date(item.createdAt);
         const timestamp = Number.isFinite(created.getTime()) ? `${formatEventDate(item.createdAt)} · ${created.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}` : '';
+        const actionTitle = action?.type === 'OPEN_FRIEND_REQUEST' ? 'View friend request' : action?.type === 'RATE_EVENT' ? 'Rate event' : 'View event';
+        const readTitle = item.isRead ? 'Mark unread' : 'Mark read';
+        // Keep the visible action first; the notification text and position make
+        // repeated inbox actions distinguishable without announcing record IDs.
+        const notificationContext = `${item.message || item.title} Notification ${index + 1}.`;
         return <View style={[styles.card, { backgroundColor: colors.surface, borderColor: item.isRead ? colors.border : colors.primary }]}>
           <View style={styles.headingRow}>
             <Ionicons name={item.type === 'FRIEND_REQUEST' ? 'person-add-outline' : item.type === 'RATE_ATTENDED_EVENT' ? 'happy-outline' : 'notifications-outline'} size={21} color={colors.primary} />
@@ -73,11 +78,15 @@ export function NotificationInbox({ onOpenAction }: { onOpenAction: (action: Not
           {inviteIdFor(item) && <EventInviteCard inviteId={inviteIdFor(item)!} refreshGeneration={inviteRefreshGeneration} onUpdated={invitationUpdated} />}
           {requestIdFor(item) && <FriendRequestCard requestId={requestIdFor(item)!} refreshGeneration={inviteRefreshGeneration} onUpdated={friendRequestUpdated} />}
           <View style={styles.actions}>
-            {action && <Pressable accessibilityRole="button" disabled={saving} onPress={() => { void open(item); }} style={styles.action}>
-              <Text style={[styles.actionText, { color: colors.primary }]}>{action.type === 'OPEN_FRIEND_REQUEST' ? 'View friend request' : action.type === 'RATE_EVENT' ? 'Rate event' : 'View event'}</Text>
+            {action && <Pressable accessibilityRole="button" accessibilityLabel={`${actionTitle}: ${notificationContext}`}
+              accessibilityHint={timestamp ? `${item.title}. Received ${timestamp}.` : item.title}
+              accessibilityState={{ disabled: saving, busy: saving }} disabled={saving} onPress={() => { void open(item); }} style={styles.action}>
+              <Text style={[styles.actionText, { color: colors.primary }]}>{actionTitle}</Text>
             </Pressable>}
-            <Pressable accessibilityRole="button" disabled={saving} onPress={() => { void setRead(item.id, !item.isRead); }} style={styles.action}>
-              <Text style={[styles.actionText, { color: colors.primary }]}>{item.isRead ? 'Mark unread' : 'Mark read'}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={`${readTitle}: ${notificationContext}`}
+              accessibilityHint={timestamp ? `${item.title}. Received ${timestamp}.` : item.title}
+              accessibilityState={{ disabled: saving, busy: saving }} disabled={saving} onPress={() => { void setRead(item.id, !item.isRead); }} style={styles.action}>
+              <Text style={[styles.actionText, { color: colors.primary }]}>{readTitle}</Text>
             </Pressable>
           </View>
         </View>;

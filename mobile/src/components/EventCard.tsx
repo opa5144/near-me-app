@@ -103,7 +103,7 @@ const styles = StyleSheet.create({
   meta: { fontSize: 10, lineHeight: 12, marginTop: 2 },
   venue: { fontSize: 10, lineHeight: 12, marginTop: 2 },
   footer: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2, minHeight: 18 },
-  audience: { fontSize: 9, lineHeight: 11, flex: 1 },
+  audience: { fontSize: 11, lineHeight: 14, fontWeight: '600', flex: 1 },
   // A trailing column centers the badge without covering event text or changing card height.
   ownershipColumn: { width: 40, flexShrink: 0, alignSelf: 'stretch', justifyContent: 'center', alignItems: 'flex-end' },
   ownershipBadge: { maxWidth: '100%', borderWidth: 1, borderRadius: 8, paddingHorizontal: 6, paddingVertical: 5 },

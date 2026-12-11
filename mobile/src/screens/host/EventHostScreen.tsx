@@ -14,6 +14,8 @@ import { useUserData } from '../../context/UserDataContext';
 import type { StoreItem } from '../../api/stores';
 import { estimatedRevenueCents, formatCurrency } from '../../utils/eventPrice';
 
+const EVENT_FILTER_LABELS = { active: 'Active', completed: 'Completed', archived: 'Archived', drafts: 'Drafts' } as const;
+
 export function EventHostScreen({ events, onOpenEvent, onCreateEvent, onCreateStore, onOpenStore }: {
   events: EventItem[];
   onOpenEvent: (event: EventItem) => void;
@@ -203,7 +205,7 @@ export function EventHostScreen({ events, onOpenEvent, onCreateEvent, onCreateSt
             <Pressable
               onPress={onCreateEvent}
               accessibilityRole="button"
-              accessibilityLabel="Create an event"
+              accessibilityLabel="Create an event ›"
             >
               <AppText style={[styles.assistantAction, { color: colors.primary }]}>Create an event ›</AppText>
             </Pressable>
@@ -216,11 +218,11 @@ export function EventHostScreen({ events, onOpenEvent, onCreateEvent, onCreateSt
                 <Pressable
                   onPress={() => onOpenEvent(analytics.topEarner!.event)}
                   accessibilityRole="button"
-                  accessibilityLabel={`Open top revenue event: ${analytics.topEarner.event.title}`}
+                  accessibilityHint="Opens the top estimated-revenue event."
                   style={styles.leaderRow}
                 >
                   <View style={styles.leaderLabelGroup}>
-                    <Ionicons name="cash-outline" size={14} color={revenueColor} />
+                    <Ionicons name="cash-outline" size={14} color={revenueColor} accessible={false} />
                     <AppText style={[styles.leaderTag, { color: colors.muted }]}>Top Estimate</AppText>
                   </View>
                   <AppText numberOfLines={1} style={[styles.leaderEvent, { color: colors.text }]}>
@@ -236,11 +238,11 @@ export function EventHostScreen({ events, onOpenEvent, onCreateEvent, onCreateSt
                 <Pressable
                   onPress={() => onOpenEvent(analytics.mostAttended!.event)}
                   accessibilityRole="button"
-                  accessibilityLabel={`Open most attended event: ${analytics.mostAttended.event.title}`}
+                  accessibilityHint="Opens the most booked event."
                   style={styles.leaderRow}
                 >
                   <View style={styles.leaderLabelGroup}>
-                    <Ionicons name="people-outline" size={14} color={colors.primary} />
+                    <Ionicons name="people-outline" size={14} color={colors.primary} accessible={false} />
                     <AppText style={[styles.leaderTag, { color: colors.muted }]}>Most Booked</AppText>
                   </View>
                   <AppText numberOfLines={1} style={[styles.leaderEvent, { color: colors.text }]}>
@@ -256,11 +258,11 @@ export function EventHostScreen({ events, onOpenEvent, onCreateEvent, onCreateSt
                 <Pressable
                   onPress={() => onOpenEvent(analytics.mostInterested!.event)}
                   accessibilityRole="button"
-                  accessibilityLabel={`Open most interested event: ${analytics.mostInterested.event.title}`}
+                  accessibilityHint="Opens the event with the most interested users."
                   style={styles.leaderRow}
                 >
                   <View style={styles.leaderLabelGroup}>
-                    <Ionicons name="trending-up-outline" size={14} color={colors.primary} />
+                    <Ionicons name="trending-up-outline" size={14} color={colors.primary} accessible={false} />
                     <AppText style={[styles.leaderTag, { color: colors.muted }]}>Most Interest</AppText>
                   </View>
                   <AppText numberOfLines={1} style={[styles.leaderEvent, { color: colors.text }]}>
@@ -283,8 +285,8 @@ export function EventHostScreen({ events, onOpenEvent, onCreateEvent, onCreateSt
             {analytics.lowReachItem ? (
               <Pressable
                 onPress={() => onOpenEvent(analytics.lowReachItem!.event)}
-                accessibilityRole="button"
-                accessibilityLabel={`Review event reach for ${analytics.lowReachItem.event.title}`}
+                accessible={false}
+                importantForAccessibility="no"
                 style={styles.tipBox}
               >
                 <AppText style={[styles.assistantTitle, { color: colors.text }]}>
@@ -293,9 +295,19 @@ export function EventHostScreen({ events, onOpenEvent, onCreateEvent, onCreateSt
                 <AppText style={[styles.assistantBody, { color: colors.muted }]}>
                   Currently at {analytics.lowReachItem.interested} interested and 0 attending. Add gallery photos or share the invite link to build momentum.
                 </AppText>
-                <AppText style={[styles.assistantAction, { color: colors.primary }]}>
-                  Review & optimize event ›
-                </AppText>
+                {/* Keep the explanation readable separately from its action,
+                    while touch users can still open the whole card. */}
+                <Pressable accessibilityRole="button"
+                  accessibilityLabel={`Review & optimize event ›: ${analytics.lowReachItem.event.title}`}
+                  accessibilityHint="Opens this event to review its details and reach."
+                  onPress={press => {
+                    press.stopPropagation();
+                    onOpenEvent(analytics.lowReachItem!.event);
+                  }}>
+                  <AppText style={[styles.assistantAction, { color: colors.primary }]}>
+                    Review & optimize event ›
+                  </AppText>
+                </Pressable>
               </Pressable>
             ) : (
               <View style={styles.tipBox}>
@@ -312,17 +324,18 @@ export function EventHostScreen({ events, onOpenEvent, onCreateEvent, onCreateSt
       <View style={[styles.eventFilters, { borderColor: colors.border }]} accessibilityRole="tablist">
         {(['active', 'completed', 'archived', 'drafts'] as const).map(filter => <Pressable key={filter}
           accessibilityRole="tab" accessibilityState={{ selected: eventFilter === filter }}
-          accessibilityLabel={`${filter} events, ${eventGroups[filter].length}`}
+          accessibilityLabel={`${EVENT_FILTER_LABELS[filter]} (${eventGroups[filter].length})`}
+          accessibilityHint={`Shows your ${filter} events.`}
           onPress={() => setEventFilter(filter)}
           style={[styles.eventFilter, { backgroundColor: eventFilter === filter ? colors.primary : colors.surface }]}>
           <AppText style={styles.eventFilterLabel} color={eventFilter === filter ? colors.onPrimary : colors.text}>
-            {{ active: 'Active', completed: 'Completed', archived: 'Archived', drafts: 'Drafts' }[filter]} ({eventGroups[filter].length})
+            {EVENT_FILTER_LABELS[filter]} ({eventGroups[filter].length})
           </AppText>
         </Pressable>)}
       </View>
       {visibleEvents.length ? visibleEvents.map(event => event.status === 'draft' ? (
         <Pressable key={event.id} onPress={() => onOpenEvent(event)} accessibilityRole="button"
-          accessibilityLabel={'Edit draft: ' + (event.title || 'Untitled draft')}
+          accessibilityHint="Resumes editing this draft."
           style={[styles.draftCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <View style={styles.draftIcon}><Ionicons name="document-text-outline" size={30} color={colors.primary} /></View>
           <View style={{ flex: 1 }}>
