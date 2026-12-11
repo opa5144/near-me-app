@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Switch, View } from 'react-native';
+import { AccessibleText as Text } from './AccessibleText';
 import { Ionicons } from '@expo/vector-icons';
 import { TimePickerContent, formatPickerTime } from './TimePickerField';
 import { useTheme } from '../context/ThemeContext';

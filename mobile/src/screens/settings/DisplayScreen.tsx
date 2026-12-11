@@ -1,27 +1,27 @@
 import React from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, useColorScheme, View } from 'react-native';
+import { ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { AccessibleText as Text } from '../../components/AccessibleText';
 import { ScreenHeader } from '../../components/ScreenHeader';
 import { AppButton } from '../../components/AppButton';
 import { useTheme } from '../../context/ThemeContext';
-import { getThemeColors } from '../../data/theme'; // adjust path if theme.ts is elsewhere
 
 const themeOptions = [
   { id: 'system', title: 'System Default', subtitle: 'Match your device appearance' },
   { id: 'light', title: 'Light Mode', subtitle: 'Clean bright interface with high contrast' },
   { id: 'dark', title: 'Dark Mode', subtitle: 'Easy on the eyes in low-light environments' },
-];
+] as const;
 
 export function DisplayScreen({ navigation }: any) {
-  const { theme, setTheme, colors: contextColors } = useTheme();
-  const systemScheme = useColorScheme();
-  const colors = theme === 'system' ? getThemeColors(theme, systemScheme) : contextColors;
+  // The context has already resolved both the system appearance and contrast
+  // preference. Rebuilding a palette here would discard high contrast mode.
+  const { theme, setTheme, colors } = useTheme();
 
   return (
     <ScrollView contentContainerStyle={[styles.content, { backgroundColor: colors.background }]} showsVerticalScrollIndicator={false}>
       <AppButton title="‹  Back to Settings" variant="quiet" alignment="left" minHeight={44} onPress={() => navigation.goBack()} style={styles.backButton} textStyle={styles.backText} />
       <ScreenHeader title="Display & Theme" subtitle="Customize how Near Me looks on your device." />
 
-      <View style={styles.sectionContainer}>
+      <View style={styles.sectionContainer} accessibilityRole="radiogroup" accessibilityLabel="Appearance mode">
         <Text style={[styles.sectionHeader, { color: colors.muted }]}>Appearance Mode</Text>
 
         {themeOptions.map((option) => {
@@ -31,10 +31,10 @@ export function DisplayScreen({ navigation }: any) {
             <TouchableOpacity
               key={option.id}
               activeOpacity={0.8}
-              onPress={() => setTheme(option.id as any)}
+              onPress={() => setTheme(option.id)}
               accessibilityRole="radio"
               accessibilityLabel={`${option.title}. ${option.subtitle}`}
-              accessibilityState={{ selected: isSelected }}
+              accessibilityState={{ selected: isSelected, checked: isSelected }}
               style={[
                 styles.item,
                 { backgroundColor: colors.surface, borderColor: colors.border },
@@ -48,7 +48,7 @@ export function DisplayScreen({ navigation }: any) {
                 <Text style={[styles.itemSubtitle, { color: colors.muted }]}>{option.subtitle}</Text>
               </View>
 
-              <View style={[styles.radioCircle, { borderColor: colors.border, backgroundColor: colors.surface }, isSelected && { borderColor: colors.primary }]}>
+              <View accessible={false} importantForAccessibility="no-hide-descendants" style={[styles.radioCircle, { borderColor: colors.controlBorder, backgroundColor: colors.surface }, isSelected && { borderColor: colors.primary }]}>
                 {isSelected && <View style={[styles.radioInner, { backgroundColor: colors.primary }]} />}
               </View>
             </TouchableOpacity>

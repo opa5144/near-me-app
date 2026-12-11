@@ -201,7 +201,7 @@ export function PublicProfileScreen({
   const totalAttendees = allHostedEvents.reduce((sum, event) =>
     sum + (typeof event.attendingCount === 'number' && Number.isFinite(event.attendingCount) ? Math.max(0, event.attendingCount) : 0), 0);
 
-  const highlightColor = theme === 'dark' ? '#69F0AE' : '#1B873F';
+  const highlightColor = colors.success;
 
   return (
     <ScrollView

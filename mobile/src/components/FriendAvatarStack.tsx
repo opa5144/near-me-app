@@ -37,6 +37,7 @@ export function FriendAvatarStack({ friendsAttending, onPress, compact = false }
   return (
     <Pressable
       onPress={onPress}
+      accessibilityRole={onPress ? 'button' : 'text'}
       accessibilityLabel={label}
       pointerEvents={onPress ? 'auto' : 'none'}
       style={[styles.container, { backgroundColor: colors.surface, borderColor: colors.border }, compact && styles.compactContainer]}
@@ -46,6 +47,7 @@ export function FriendAvatarStack({ friendsAttending, onPress, compact = false }
           <Image
             key={friend.id}
             source={{ uri: getFriendAvatar(friend) }}
+            accessible={false}
             style={[
               styles.avatar,
               compact && styles.compactAvatar,

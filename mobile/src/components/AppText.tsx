@@ -1,5 +1,6 @@
 import React from 'react';
-import { Text, TextProps } from 'react-native';
+import { TextProps } from 'react-native';
+import { AccessibleText as Text, useInsideAccessibleText } from './AccessibleText';
 import { useTheme } from '../context/ThemeContext';
 import { typography } from '../data/theme';
 
@@ -9,7 +10,7 @@ interface AppTextProps extends TextProps {
 }
 
 export function AppText({ 
-  variant = 'bodyMedium', 
+  variant,
   color, 
   style, 
   children, 
@@ -17,14 +18,15 @@ export function AppText({
   ...props 
 }: AppTextProps) {
   const { colors } = useTheme();
+  const nested = useInsideAccessibleText();
 
   return (
     <Text 
       allowFontScaling={true}
       accessibilityRole={accessibilityRole}
       style={[
-        typography[variant], 
-        { color: color || colors.text }, 
+        variant ? typography[variant] : !nested ? typography.bodyMedium : undefined,
+        color ? { color } : !nested ? { color: colors.text } : undefined,
         style
       ]} 
       {...props}

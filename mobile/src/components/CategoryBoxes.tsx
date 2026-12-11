@@ -1,4 +1,5 @@
-import { ImageBackground, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ImageBackground, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from './AccessibleText';
 import type { ImageSourcePropType } from 'react-native';
 import { useTheme } from '../context/ThemeContext';
 

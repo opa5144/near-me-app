@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from './AccessibleText';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
 
@@ -19,8 +20,9 @@ export function BottomTabBar({ active, onChange }: { active: TabName; onChange: 
       {tabs.map(tab => {
         const selected = active === tab.name;
         return (
-          <Pressable key={tab.name} onPress={() => onChange(tab.name)} style={styles.item} accessibilityRole="button" accessibilityState={{ selected }}>
-            <Ionicons name={selected ? tab.activeIcon : tab.inactiveIcon} size={22} color={selected ? colors.primary : colors.muted} />
+          <Pressable key={tab.name} onPress={() => onChange(tab.name)} style={styles.item} accessibilityRole="tab"
+            accessibilityLabel={tab.name} accessibilityHint={`Opens the ${tab.name.toLowerCase()} section.`} accessibilityState={{ selected }}>
+            <Ionicons accessible={false} importantForAccessibility="no" name={selected ? tab.activeIcon : tab.inactiveIcon} size={22} color={selected ? colors.primary : colors.muted} />
             <Text style={[styles.label, { color: colors.muted }, selected && { color: colors.primary, fontWeight: '700' }]}>{tab.name}</Text>
           </Pressable>
         );
@@ -30,8 +32,8 @@ export function BottomTabBar({ active, onChange }: { active: TabName; onChange: 
 }
 
 const styles = StyleSheet.create({
-  bar: { height: 62, flexDirection: 'row', borderTopWidth: 1, alignItems: 'center', justifyContent: 'space-around' },
-  item: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3 },
+  bar: { minHeight: 62, flexDirection: 'row', borderTopWidth: 1, alignItems: 'stretch', justifyContent: 'space-around' },
+  item: { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', gap: 3, paddingVertical: 8, paddingHorizontal: 2 },
   icon: { fontSize: 21, lineHeight: 23 },
-  label: { fontSize: 9 },
+  label: { fontSize: 11, textAlign: 'center' },
 });

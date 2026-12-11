@@ -1,4 +1,5 @@
-import { StyleSheet, Switch, Text, View } from 'react-native';
+import { StyleSheet, Switch, View } from 'react-native';
+import { AccessibleText as Text } from './AccessibleText';
 import { useTheme } from '../context/ThemeContext';
 import { FieldError } from './FieldError';
 
@@ -16,7 +17,8 @@ export function EventTicketModeField({ value, onChange, disabled = false, locked
       <Text style={[styles.label, { color: colors.text }]}>Use QR tickets</Text>
       <Switch value={value} onValueChange={onChange} disabled={disabled || locked}
         accessibilityLabel="Use QR tickets" accessibilityHint="Require a host to check in registered attendees using a QR code or five-character code."
-        trackColor={{ false: colors.border, true: colors.primary }} />
+        trackColor={{ false: colors.controlBorder, true: colors.primary }}
+        thumbColor={value ? colors.onPrimary : colors.surface} />
     </View>
     <Text style={[styles.note, { color: colors.muted }]}>{value
       ? 'Registered attendees receive a QR ticket and entry code. Host check-in is required to rate this event.'

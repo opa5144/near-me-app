@@ -1,5 +1,6 @@
 
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from './AccessibleText';
 import type { EventItem } from '../data/events';
 import { useTheme } from '../context/ThemeContext';
 import { EventCard } from './EventCard';
@@ -30,7 +31,7 @@ export function MostPopularEventCard({
         </View>
 
         <View style={[styles.metricBadge, { backgroundColor: colors.primary }]}>
-          <Text style={styles.metricText}>
+          <Text style={[styles.metricText, { color: colors.onPrimary }]}>
             {metricValue} {metricLabel}
           </Text>
         </View>
@@ -74,7 +75,6 @@ const styles = StyleSheet.create({
     borderRadius: 12
   },
   metricText: {
-    color: '#FFFFFF',
     fontSize: 11,
     fontWeight: '800'
   }

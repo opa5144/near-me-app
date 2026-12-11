@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, AppState, BackHandler, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Calendar } from 'react-native-calendars';
+import { AccessibleCalendar as Calendar } from '../../components/AccessibleCalendar';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fetchEventsByIds } from '../../api/eventDiscovery';
@@ -250,8 +250,8 @@ export function SurprisePlanScreen({ budgetId = 'any', respectPreferences = true
         }}
         markedDates={day >= today ? { [day]: { selected: true, selectedColor: colors.primary } } : {}}
         theme={{ calendarBackground: colors.surface, monthTextColor: colors.text, dayTextColor: colors.text,
-          textSectionTitleColor: colors.text, textDisabledColor: colors.border, todayTextColor: colors.primary,
-          arrowColor: colors.primary, selectedDayTextColor: '#FFFFFF' }} />
+          textSectionTitleColor: colors.text, textDisabledColor: colors.muted, todayTextColor: colors.primary,
+          arrowColor: colors.primary, selectedDayTextColor: colors.onPrimary }} />
       <FieldError message={planError} />
       {!constraints && <View>
         {preferencesLoading && <ActivityIndicator color={colors.primary} accessibilityLabel="Loading your preferences" />}

@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, Keyboard, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, AppState, Keyboard, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { AccessibleModal as Modal } from './AccessibleModal';
+import { AccessibleText as Text } from './AccessibleText';
+import { AccessibleTextInput as TextInput } from './AccessibleTextInput';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { Ionicons } from '@expo/vector-icons';
 import { isAxiosError } from 'axios';
@@ -48,7 +51,7 @@ export function CheckInOverlay({ visible, eventId, eventTitle, canCheckIn, unava
   const version = useRef(0);
   const callbacks = useRef({ onCheckedIn, onBusyChange });
   callbacks.current = { onCheckedIn, onBusyChange };
-  const successColor = theme === 'dark' ? '#69F0AE' : '#187943';
+  const successColor = colors.success;
   const secondsUntilRetry = Math.max(0, Math.ceil((retryAt - clock) / 1000));
   const manualBlocked = retryAt > Date.now();
 

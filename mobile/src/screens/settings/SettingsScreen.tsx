@@ -1,4 +1,5 @@
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { AccessibleText as Text } from '../../components/AccessibleText';
 import { ScreenHeader } from '../../components/ScreenHeader';
 import { AppButton } from '../../components/AppButton';
 import { useTheme } from '../../context/ThemeContext';
@@ -31,6 +32,7 @@ const settingSections: {
       { id: 'NotificationInbox', icon: 'mail-unread-outline', title: 'Notification Inbox', subtitle: 'Event updates, reminders, and unread alerts' },
       { id: 'Notifications', icon: 'notifications-outline', title: 'Notification Settings', subtitle: 'Channels and event notification preferences' },
       { id: 'Display', icon: 'color-palette-outline', title: 'Display & Theme', subtitle: 'System default, light, or dark mode' },
+      { id: 'Accessibility', icon: 'accessibility-outline', title: 'Accessibility', subtitle: 'Text size, bold text, contrast, and motion' },
     ],
   },
   {
@@ -73,27 +75,31 @@ export function SettingsScreen({ navigation }: any) {
               style={[styles.item, { backgroundColor: colors.surface, borderColor: colors.border }]}
               activeOpacity={0.7}
               disabled={loggingOut}
+              accessibilityRole="button"
+              accessibilityLabel={`${item.title}. ${item.subtitle}${item.id === 'NotificationInbox' && unreadCount > 0 ? `. ${unreadCount} unread notifications` : ''}`}
+              accessibilityHint="Opens this settings page."
+              accessibilityState={{ disabled: loggingOut }}
               onPress={() => navigation.navigate(item.id)}
             >
               <View style={[styles.iconBox, { backgroundColor: colors.primaryLight }]}>
-                <Ionicons name={item.icon} size={20} color={colors.primary} />
+                <Ionicons name={item.icon} size={20} color={colors.primary} accessible={false} />
               </View>
               <View style={styles.text}>
                 <Text style={[styles.title, { color: colors.text }]}>{item.title}</Text>
                 <Text style={[styles.subtitle, { color: colors.muted }]}>{item.subtitle}</Text>
               </View>
               {item.id === 'NotificationInbox' && unreadCount > 0 && (
-                <Text accessibilityLabel={`${unreadCount} unread notifications`} style={[styles.unread, { backgroundColor: colors.primary }]}>
+                <Text accessible={false} style={[styles.unread, { backgroundColor: colors.primary, color: colors.onPrimary }]}>
                   {unreadCount > 99 ? '99+' : unreadCount}
                 </Text>
               )}
-              <Text style={[styles.arrow, { color: colors.muted }]}>›</Text>
+              <Text accessible={false} style={[styles.arrow, { color: colors.muted }]}>›</Text>
             </TouchableOpacity>
           ))}
         </View>
       ))}
-      <TouchableOpacity style={styles.logoutButton} activeOpacity={0.8} accessibilityRole="button" disabled={loggingOut} onPress={() => void handleLogout()}>
-        <Text style={styles.logoutText}>{loggingOut ? 'Signing out...' : 'Log Out'}</Text>
+      <TouchableOpacity style={[styles.logoutButton, { backgroundColor: colors.surface, borderColor: colors.error }]} activeOpacity={0.8} accessibilityRole="button" accessibilityState={{ disabled: loggingOut, busy: loggingOut }} disabled={loggingOut} onPress={() => void handleLogout()}>
+        <Text style={[styles.logoutText, { color: colors.error }]}>{loggingOut ? 'Signing out...' : 'Log Out'}</Text>
       </TouchableOpacity>
     </ScrollView>
   );

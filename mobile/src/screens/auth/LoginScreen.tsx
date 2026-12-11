@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
+import { Pressable, ScrollView, StyleSheet } from 'react-native';
+import { AccessibleText as Text } from '../../components/AccessibleText';
 import type { TextInputProps } from 'react-native';
 import axios from 'axios';
 import { AppButton } from '../../components/AppButton';
@@ -55,7 +56,7 @@ type LoginScreenProps = {
 
 export function LoginScreen({ onLogin, onNavigateToSignup }: LoginScreenProps) {
   const { colors, theme } = useTheme();
-  const errorColor = theme === 'dark' ? '#FF8A80' : '#C62828';
+  const errorColor = colors.error;
   const [form, setForm] = useState({ email: '', password: '' });
   const [challenge, setChallenge] = useState<LoginMfaChallengeResponse | null>(null);
   const [proofMode, setProofMode] = useState<'code' | 'recoveryCode'>('code');

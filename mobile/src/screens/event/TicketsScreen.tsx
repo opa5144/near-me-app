@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, AppState, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, AppState, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../components/AccessibleText';
 import { useFocusEffect } from '@react-navigation/native';
 import { AppButton } from '../../components/AppButton';
 import { EventCard } from '../../components/EventCard';

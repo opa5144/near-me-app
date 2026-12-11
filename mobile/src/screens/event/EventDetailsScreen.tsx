@@ -1,6 +1,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, AppState, Image, Pressable, ScrollView, Share, StyleSheet, View, Modal, TouchableOpacity } from 'react-native';
+import { Alert, AppState, Image, Pressable, ScrollView, Share, StyleSheet, View, TouchableOpacity } from 'react-native';
+import { AccessibleModal as Modal } from '../../components/AccessibleModal';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { EventItem } from '../../data/events';
@@ -45,7 +46,7 @@ export function EventDetailsScreen({ event, interested, attending, attended, onT
   const { user: currentUserProfile, friends, friendRequests, sentRequests, profileError,
     friendsError: friendNetworkError, refreshProfile, refreshFriends, refreshAttended } = useUserData();
   const friendNetwork = { friends, pendingRequests: friendRequests, sentRequests };
-  const errorColor = theme === 'dark' ? '#FF8A80' : '#C62828';
+  const errorColor = colors.error;
   const [mapError, setMapError] = useState<string | null>(null);
   const [openingMap, setOpeningMap] = useState(false);
   const [showInviteModal, setShowInviteModal] = useState(false);
@@ -241,7 +242,7 @@ export function EventDetailsScreen({ event, interested, attending, attended, onT
       <PhotoCollection photos={event.photos ?? []} fallbackUri={event.bannerImage} title={event.title}
         emoji={event.emoji} accent={event.accent} mode="hero" />
       <View style={styles.titleRow}>
-        <AppText style={[styles.title, { color: colors.text }]}>{event.title}</AppText>
+        <AppText accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{event.title}</AppText>
         <AppText style={[styles.price, { color: colors.primary }]}>{formatEventPrice(event)}</AppText>
       </View>
       <View style={styles.categoryList}>
@@ -354,7 +355,7 @@ export function EventDetailsScreen({ event, interested, attending, attended, onT
       >
         <View style={[styles.modalWrapper, { backgroundColor: colors.background }]}>
           <View style={styles.modalHeader}>
-            <AppText style={[styles.modalTitle, { color: colors.text }]}>Host Profile</AppText>
+            <AppText accessibilityRole="header" style={[styles.modalTitle, { color: colors.text }]}>Host Profile</AppText>
             <TouchableOpacity
               accessibilityRole="button"
               accessibilityLabel="Close host profile"

@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View, TouchableOpacity } from 'react-native';
-import { Calendar } from 'react-native-calendars';
+import { StyleSheet, View, TouchableOpacity, useWindowDimensions } from 'react-native';
+import { AccessibleText as Text } from './AccessibleText';
+import { AccessibleCalendar } from './AccessibleCalendar';
+import { useAccessibility } from '../context/AccessibilityContext';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
 import { AppText } from './AppText';
@@ -29,6 +31,8 @@ interface DatePickerFieldProps {
 
 export function DatePickerField({ label, date, onDateChange, minimumDate, maximumDate, allowedDates, clearable = false, emptyLabel = 'Select a date', open, onOpenChange, error, onBlur, disabled = false, hideField = false }: DatePickerFieldProps) {
   const { colors } = useTheme();
+  const { textScale } = useAccessibility();
+  const { fontScale } = useWindowDimensions();
   const [internalOpen, setInternalOpen] = useState(false);
   const visible = open ?? internalOpen;
   const [draft, setDraft] = useState(date);
@@ -100,6 +104,7 @@ export function DatePickerField({ label, date, onDateChange, minimumDate, maximu
         </TouchableOpacity>
         {choosingYear ? <View style={styles.yearGrid}>
           {years.map(year => <TouchableOpacity key={year} accessibilityRole="button" accessibilityLabel={`Year ${year}`}
+            accessibilityState={{ selected: Number(calendarMonth.slice(0, 4)) === year }}
             onPress={() => {
               let month = `${year}-${calendarMonth.slice(5, 7)}-01`;
               if (minimumDate && month < minimumDate) month = minimumDate;
@@ -107,12 +112,13 @@ export function DatePickerField({ label, date, onDateChange, minimumDate, maximu
               setCalendarMonth(month);
               setCalendarVersion(version => version + 1);
               setChoosingYear(false);
-            }} style={[styles.yearChoice, { borderColor: colors.border }]}>
+            }} style={[styles.yearChoice, { borderColor: colors.controlBorder, minWidth: 62 * textScale * fontScale }]}>
             <Text style={{ color: colors.text, fontWeight: '600' }}>{year}</Text>
           </TouchableOpacity>)}
-        </View> : <Calendar key={calendarVersion} current={calendarMonth} minDate={minimumDate} maxDate={maximumDate}
+        </View> : <AccessibleCalendar key={calendarVersion} current={calendarMonth} minDate={minimumDate} maxDate={maximumDate}
           hideExtraDays enableSwipeMonths
           disableArrowLeft={Boolean(minimumDate && calendarMonth.slice(0, 7) <= minimumDate.slice(0, 7))}
+          disableArrowRight={Boolean(maximumDate && calendarMonth.slice(0, 7) >= maximumDate.slice(0, 7))}
           onPressArrowLeft={(previousMonth, visibleMonth) => {
             const month = visibleMonth?.toString('yyyy-MM') || calendarMonth.slice(0, 7);
             // Swipe and accessibility navigation use this callback directly,
@@ -121,9 +127,6 @@ export function DatePickerField({ label, date, onDateChange, minimumDate, maximu
           }}
           disabledByDefault={allowed !== null} disableAllTouchEventsForDisabledDays
           onMonthChange={(month: { dateString: string }) => setCalendarMonth(month.dateString)}
-          theme={{ calendarBackground: colors.surface, textSectionTitleColor: colors.text, monthTextColor: colors.text, dayTextColor: colors.text,
-            textDisabledColor: colors.border, todayTextColor: colors.primary, arrowColor: colors.primary,
-            selectedDayBackgroundColor: colors.primary, selectedDayTextColor: '#FFFFFF', textMonthFontWeight: '800', textDayFontWeight: '600' }}
           onDayPress={(day: { dateString: string }) => { if (!disabled && dayAllowed(day.dateString)) setDraft(day.dateString); }}
           markedDates={markedDates} />}
         {clearable && <TouchableOpacity accessibilityRole="button" onPress={() => setDraft('')} style={styles.clearButton}>
@@ -144,5 +147,5 @@ const styles = StyleSheet.create({
   clearButton: { minHeight: 46, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
   yearButton: { minHeight: 44, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
   yearGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  yearChoice: { width: '22%', minHeight: 44, borderWidth: 1, borderRadius: 10, justifyContent: 'center', alignItems: 'center' },
+  yearChoice: { flexGrow: 1, flexBasis: '22%', minHeight: 44, padding: 8, borderWidth: 1, borderRadius: 10, justifyContent: 'center', alignItems: 'center' },
 });

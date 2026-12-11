@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from './AccessibleText';
 import { useFocusEffect } from '@react-navigation/native';
 import { fetchEventInvite, markEventInviteRead, respondToEventInvite } from '../api/eventInvites';
 import type { EventInvite } from '../api/eventInvites';

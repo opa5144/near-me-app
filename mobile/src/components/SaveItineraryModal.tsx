@@ -1,5 +1,7 @@
 import React from 'react';
-import { View, StyleSheet, TouchableOpacity, ActivityIndicator, Modal, TextInput } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { AccessibleModal as Modal } from './AccessibleModal';
+import { AccessibleTextInput as TextInput } from './AccessibleTextInput';
 import { AppText } from './AppText';
 import { FieldError } from './FieldError';
 
@@ -9,7 +11,7 @@ interface SaveItineraryModalProps {
   isSaving: boolean;
   error?: string | null;
   canSave?: boolean;
-  colors: { surface: string; border: string; background: string; primary: string; text: string; muted: string };
+  colors: { surface: string; border: string; controlBorder: string; background: string; primary: string; onPrimary: string; text: string; muted: string };
   onChangeText: (text: string) => void;
   onCancel: () => void;
   onConfirm: () => void;
@@ -32,7 +34,7 @@ export function SaveItineraryModal({
             onChangeText={onChangeText}
             placeholder="Itinerary name"
             placeholderTextColor={colors.muted}
-            style={[styles.input, { color: colors.text, backgroundColor: colors.background, borderColor: colors.border }]}
+            style={[styles.input, { color: colors.text, backgroundColor: colors.background, borderColor: colors.controlBorder }]}
             maxLength={60}
             editable={!isSaving}
             accessibilityLabel="Itinerary name"
@@ -40,13 +42,13 @@ export function SaveItineraryModal({
           />
           <FieldError message={error} />
           <View style={styles.actions}>
-            <TouchableOpacity style={[styles.btnSecondary, { borderColor: colors.border }, isSaving && styles.disabled]} onPress={cancel} disabled={isSaving}
+            <TouchableOpacity style={[styles.btnSecondary, { borderColor: colors.controlBorder }, isSaving && styles.disabled]} onPress={cancel} disabled={isSaving}
               accessibilityRole="button" accessibilityState={{ disabled: isSaving }}>
               <AppText style={[styles.btnSecondaryText, { color: colors.text }]}>Cancel</AppText>
             </TouchableOpacity>
             <TouchableOpacity style={[styles.btnPrimary, { backgroundColor: colors.primary }, saveDisabled && styles.disabled]} onPress={confirm} disabled={saveDisabled}
               accessibilityRole="button" accessibilityLabel="Save itinerary" accessibilityState={{ disabled: saveDisabled, busy: isSaving }}>
-              {isSaving ? <ActivityIndicator color="#FFFFFF" size="small" /> : <AppText style={styles.btnPrimaryText}>Save</AppText>}
+              {isSaving ? <ActivityIndicator color={colors.onPrimary} size="small" /> : <AppText style={[styles.btnPrimaryText, { color: colors.onPrimary }]}>Save</AppText>}
             </TouchableOpacity>
           </View>
         </View>
@@ -65,6 +67,6 @@ const styles = StyleSheet.create({
   btnSecondary: { flex: 1, minHeight: 44, borderRadius: 10, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   btnSecondaryText: { fontSize: 13, fontWeight: '700' },
   btnPrimary: { flex: 1, minHeight: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  btnPrimaryText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
+  btnPrimaryText: { fontSize: 13, fontWeight: '800' },
   disabled: { opacity: 0.5 },
 });

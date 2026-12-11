@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
-import { View, Share, TouchableOpacity, StyleSheet, Image, ScrollView, Modal, FlatList, Alert, ActivityIndicator, RefreshControl } from 'react-native';
+import { View, Share, TouchableOpacity, StyleSheet, Image, ScrollView, FlatList, Alert, ActivityIndicator, RefreshControl } from 'react-native';
+import { AccessibleModal as Modal } from '../../components/AccessibleModal';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { useTheme } from '../../context/ThemeContext';
@@ -29,7 +30,7 @@ export function UserProfileScreen({ navigation, events, onOpenEvent, onOpenNotif
   const { colors, theme } = useTheme();
   const { unreadCount } = useNotifications();
   const { events: availableEvents } = useEvents();
-  const attendedErrorColor = theme === 'dark' ? '#FF8A80' : '#C62828';
+  const attendedErrorColor = colors.error;
 
   const {
     user,
@@ -203,7 +204,7 @@ export function UserProfileScreen({ navigation, events, onOpenEvent, onOpenNotif
         <TouchableOpacity activeOpacity={0.8} onPress={handlePickAvatar} disabled={savingAvatar} accessibilityRole="button" accessibilityLabel="Change profile photo" style={[styles.avatarFrame, { borderColor: colors.border }]}>
           <Image source={{ uri: avatarUri }} style={styles.avatarImage} />
           <View style={[styles.cameraBadge, { backgroundColor: colors.primary }]}>
-            <Ionicons name="camera" size={11} color="#FFFFFF" />
+            <Ionicons name="camera" size={11} color={colors.onPrimary} accessible={false} />
           </View>
         </TouchableOpacity>
         <AppText variant="headerMedium" style={styles.userName}>{displayName}</AppText>

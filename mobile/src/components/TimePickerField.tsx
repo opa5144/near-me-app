@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { StyleSheet, View, TouchableOpacity, ScrollView, NativeSyntheticEvent, NativeScrollEvent } from 'react-native';
+import { StyleSheet, View, TouchableOpacity, ScrollView, NativeSyntheticEvent, NativeScrollEvent, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
+import { useAccessibility } from '../context/AccessibilityContext';
 import { AppText } from './AppText';
 import { FieldError } from './FieldError';
 import { SelectionOverlay } from './SelectionOverlay';
@@ -18,36 +19,43 @@ interface TimePickerFieldProps {
   disabled?: boolean;
 }
 
-const ITEM_HEIGHT = 44;
-const WHEEL_HEIGHT = ITEM_HEIGHT * 5;
-const SIDE_PADDING = ITEM_HEIGHT * 2;
-
 export const formatPickerTime = (time: Date) => time.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: true });
 
 function Wheel({ data, initialIndex, onChange, label }: { data: string[]; initialIndex: number; onChange: (index: number) => void; label: string }) {
   const { colors } = useTheme();
+  const { textScale } = useAccessibility();
+  const { fontScale } = useWindowDimensions();
+  const effectiveScale = textScale * fontScale;
+  const itemHeight = Math.max(44, Math.ceil(24 * effectiveScale + 16));
+  const labelHeight = Math.max(28, Math.ceil(24 * effectiveScale + 8));
+  const sidePadding = itemHeight * 2;
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const lastCommitted = useRef(initialIndex);
   const interacted = useRef(false);
   const [activeIndex, setActiveIndex] = useState(initialIndex);
-  const position = () => { if (!interacted.current) scrollRef.current?.scrollTo({ y: initialIndex * ITEM_HEIGHT, animated: false }); };
+  const position = () => { if (!interacted.current) scrollRef.current?.scrollTo({ y: initialIndex * itemHeight, animated: false }); };
+  useEffect(() => { scrollRef.current?.scrollTo({ y: activeIndex * itemHeight, animated: false }); }, [itemHeight]);
   const commit = (index: number) => {
     setActiveIndex(index);
     if (lastCommitted.current !== index) { lastCommitted.current = index; onChange(index); }
   };
   const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-    if (interacted.current) commit(Math.max(0, Math.min(data.length - 1, Math.round(event.nativeEvent.contentOffset.y / ITEM_HEIGHT))));
+    if (interacted.current) commit(Math.max(0, Math.min(data.length - 1, Math.round(event.nativeEvent.contentOffset.y / itemHeight))));
   };
 
-  return <View style={styles.wheel}>
-    <AppText style={[styles.wheelLabel, { color: colors.muted }]}>{label}</AppText>
-    <ScrollView ref={scrollRef} nestedScrollEnabled showsVerticalScrollIndicator={false} snapToInterval={ITEM_HEIGHT} decelerationRate="fast"
+  return <View style={[styles.wheel, { minWidth: Math.ceil(44 * effectiveScale + 24) }]}
+    accessibilityRole="radiogroup" accessibilityLabel={label}>
+    <AppText style={[styles.wheelLabel, { color: colors.muted, height: labelHeight }]}>{label}</AppText>
+    <View pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden
+      style={[styles.selectionBand, { top: labelHeight + sidePadding, height: itemHeight,
+        backgroundColor: colors.primaryLight, borderColor: colors.controlBorder }]} />
+    <ScrollView ref={scrollRef} nestedScrollEnabled showsVerticalScrollIndicator={false} snapToInterval={itemHeight} decelerationRate="fast"
       onLayout={position} onContentSizeChange={position} onScrollBeginDrag={() => { interacted.current = true; }} onScroll={onScroll}
-      contentContainerStyle={{ paddingVertical: SIDE_PADDING }} style={{ height: WHEEL_HEIGHT }} scrollEventThrottle={16} bounces={false} overScrollMode="never">
-      {data.map((item, index) => <TouchableOpacity key={`${item}-${index}`} accessibilityRole="button" accessibilityLabel={`${label}: ${item}`}
-        accessibilityState={{ selected: activeIndex === index }} style={styles.wheelItem}
-        onPress={() => { interacted.current = true; commit(index); scrollRef.current?.scrollTo({ y: index * ITEM_HEIGHT, animated: false }); }}>
-        <AppText style={[styles.wheelText, { color: activeIndex === index ? colors.primary : colors.text, opacity: activeIndex === index ? 1 : 0.5, fontWeight: activeIndex === index ? '800' : '500' }]}>{item}</AppText>
+      contentContainerStyle={{ paddingVertical: sidePadding }} style={{ height: itemHeight * 5 }} scrollEventThrottle={16} bounces={false} overScrollMode="never">
+      {data.map((item, index) => <TouchableOpacity key={`${item}-${index}`} accessibilityRole="radio" accessibilityLabel={`${label}: ${item}`}
+        accessibilityState={{ checked: activeIndex === index }} style={[styles.wheelItem, { height: itemHeight }]}
+        onPress={() => { interacted.current = true; commit(index); scrollRef.current?.scrollTo({ y: index * itemHeight, animated: false }); }}>
+        <AppText style={[styles.wheelText, { color: activeIndex === index ? colors.primary : colors.text, fontWeight: activeIndex === index ? '800' : '500' }]}>{item}</AppText>
       </TouchableOpacity>)}
     </ScrollView>
   </View>;
@@ -56,7 +64,6 @@ function Wheel({ data, initialIndex, onChange, label }: { data: string[]; initia
 // Reused inside the hours overlay without opening another native Modal. Only the
 // edited clock part changes; opening/confirming never rounds a saved date/time.
 export function TimePickerContent({ time, onTimeChange, minuteInterval = 15 }: { time: Date; onTimeChange: (time: Date) => void; minuteInterval?: 15 | 30 }) {
-  const { colors } = useTheme();
   const latest = useRef(time);
   latest.current = time;
   const [initial] = useState(() => new Date(time));
@@ -72,7 +79,6 @@ export function TimePickerContent({ time, onTimeChange, minuteInterval = 15 }: {
     onTimeChange(next);
   };
   return <View style={styles.wheelsRow}>
-    <View pointerEvents="none" style={[styles.selectionBand, { backgroundColor: colors.primary }]} />
     <Wheel label="Hour" data={hours} initialIndex={(initial.getHours() % 12 || 12) - 1} onChange={index => update('hour', index)} />
     <Wheel label="Minute" data={minuteValues.map(value => String(value).padStart(2, '0'))} initialIndex={minuteValues.indexOf(initial.getMinutes())} onChange={index => update('minute', index)} />
     <Wheel label="Period" data={['AM', 'PM']} initialIndex={initial.getHours() >= 12 ? 1 : 0} onChange={index => update('period', index)} />
@@ -113,10 +119,10 @@ const styles = StyleSheet.create({
   fieldInputButton: { minHeight: 46, borderRadius: 14, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 8 },
   fieldInputText: { flex: 1, fontSize: 12, fontWeight: '600' },
   disabled: { opacity: 0.5 },
-  wheelsRow: { flexDirection: 'row', position: 'relative' },
-  selectionBand: { position: 'absolute', left: 0, right: 0, top: SIDE_PADDING + 24, height: ITEM_HEIGHT, opacity: 0.12, borderRadius: 10 },
-  wheel: { flex: 1 },
-  wheelLabel: { height: 24, fontSize: 12, textAlign: 'center', fontWeight: '600' },
-  wheelItem: { height: ITEM_HEIGHT, justifyContent: 'center', alignItems: 'center' },
+  wheelsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  selectionBand: { position: 'absolute', left: 0, right: 0, borderWidth: 1, borderRadius: 10 },
+  wheel: { flex: 1, flexBasis: 88 },
+  wheelLabel: { fontSize: 12, textAlign: 'center', fontWeight: '600' },
+  wheelItem: { justifyContent: 'center', alignItems: 'center' },
   wheelText: { fontSize: 18 },
 });

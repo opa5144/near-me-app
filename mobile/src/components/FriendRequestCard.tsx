@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Image, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from './AccessibleText';
 import { useFocusEffect } from '@react-navigation/native';
 import { fetchFriendRequest, respondToFriendRequest } from '../api/friends';
 import type { FriendMutationResponse, FriendRequestDetail } from '../api/friends';

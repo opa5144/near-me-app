@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Switch, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Switch, TouchableOpacity, View } from 'react-native';
+import { AccessibleText as Text } from '../../components/AccessibleText';
+import { AccessibleTextInput as TextInput } from '../../components/AccessibleTextInput';
 import { useFocusEffect } from '@react-navigation/native';
 import { ScreenHeader } from '../../components/ScreenHeader';
 import { AppButton } from '../../components/AppButton';
@@ -12,7 +14,7 @@ import type { CitySuggestion, PreferencesResponse, SubscribedCity } from '../../
 export function PreferencesScreen({ navigation, onboarding = false }: { navigation?: { goBack: () => void }; onboarding?: boolean }) {
   const { colors, theme } = useTheme();
   const { applyPreferences } = usePreferences();
-  const errorColor = theme === 'dark' ? '#FF8A80' : '#C62828';
+  const errorColor = colors.error;
   const [availableCategories, setAvailableCategories] = useState<string[]>([]);
   const [categories, setCategories] = useState<Record<string, boolean>>({});
   const [cities, setCities] = useState<SubscribedCity[]>([]);
@@ -166,7 +168,7 @@ export function PreferencesScreen({ navigation, onboarding = false }: { navigati
           {searchError && <View><Text accessibilityRole="alert" style={[styles.feedback, { color: errorColor }]}>{searchError}</Text><AppButton title="Retry City Search" variant="quiet" disabled={isSaving} onPress={() => setSearchAttempt(current => current + 1)} /></View>}
           {!!suggestions.length && (
             <View>
-              <Text style={[styles.mapsAttribution, { color: theme === 'dark' ? '#FFFFFF' : '#5E5E5E' }]}>Google Maps</Text>
+              <Text style={[styles.mapsAttribution, { color: colors.muted }]}>Google Maps</Text>
               {suggestions.map(city => (
                 <TouchableOpacity key={city.placeId} accessibilityRole="button" accessibilityLabel={`Follow ${city.label}`} disabled={isSaving} onPress={() => addCity(city)} style={[styles.searchResult, { backgroundColor: colors.surface, borderColor: colors.border }]}>
                   <View style={styles.rowCopy}><Text style={[styles.cityName, { color: colors.text }]}>{city.name}</Text><Text style={[styles.note, { color: colors.muted }]}>{city.label}</Text></View>
@@ -177,7 +179,7 @@ export function PreferencesScreen({ navigation, onboarding = false }: { navigati
           )}
           {!isSearching && !searchError && searchedQuery === query.trim() && searchedQuery.length >= 3 && !suggestions.length && <Text style={[styles.note, { color: colors.muted }]}>No matching cities found.</Text>}
           <View style={styles.cityList}>
-            {!!cities.length && <Text style={[styles.mapsAttribution, { color: theme === 'dark' ? '#FFFFFF' : '#5E5E5E' }]}>Google Maps</Text>}
+            {!!cities.length && <Text style={[styles.mapsAttribution, { color: colors.muted }]}>Google Maps</Text>}
             {cities.map(city => (
               <View key={city.placeId} style={[styles.cityRow, { backgroundColor: colors.surface, borderColor: colors.border }, isSaving && styles.disabled]}>
                 <View style={styles.rowCopy}><Text style={[styles.cityName, { color: colors.text }]}>{city.name}</Text><Text style={[styles.note, { color: colors.muted }]}>{city.label}</Text></View>

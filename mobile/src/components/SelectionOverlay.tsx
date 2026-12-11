@@ -1,7 +1,10 @@
-import React, { useEffect } from 'react';
-import { Keyboard, Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { Keyboard, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { AccessibleModal as Modal } from './AccessibleModal';
+import { AccessibleText as Text } from './AccessibleText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../context/ThemeContext';
+import { focusAccessibilityTarget } from '../utils/accessibilityFocus';
 
 type SelectionOverlayProps = {
   visible: boolean;
@@ -18,19 +21,21 @@ export function SelectionOverlay({ visible, title, onCancel, onDone, doneDisable
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
+  const heading = useRef<Text>(null);
   useEffect(() => { if (visible) Keyboard.dismiss(); }, [visible]);
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onCancel} statusBarTranslucent navigationBarTranslucent>
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onCancel}
+      onShow={() => focusAccessibilityTarget(heading.current)} statusBarTranslucent navigationBarTranslucent>
       <View style={styles.backdrop}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onCancel} accessibilityRole="button" accessibilityLabel="Cancel selection" />
+        <Pressable style={StyleSheet.absoluteFill} onPress={onCancel} accessible={false} importantForAccessibility="no" />
         <View accessibilityViewIsModal onAccessibilityEscape={onCancel}
           style={[styles.sheet, { backgroundColor: colors.surface, borderColor: colors.border, maxHeight: height - Math.max(insets.top, 16) - 12, paddingBottom: Math.max(insets.bottom, 12) }]}>
           <View style={[styles.header, { borderBottomColor: colors.border }]}>
             <Pressable onPress={onCancel} accessibilityRole="button" style={styles.action}>
               <Text style={[styles.actionText, { color: colors.text }]}>Cancel</Text>
             </Pressable>
-            <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{title}</Text>
+            <Text ref={heading} accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{title}</Text>
             <Pressable onPress={onDone} disabled={doneDisabled} accessibilityRole="button" accessibilityState={{ disabled: doneDisabled }} style={[styles.action, doneDisabled && styles.disabled]}>
               <Text style={[styles.actionText, { color: colors.primary }]}>Done</Text>
             </Pressable>

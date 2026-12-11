@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Image, Modal, Platform, ScrollView, StyleSheet, Switch, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Platform, ScrollView, StyleSheet, Switch, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { AccessibleModal as Modal } from '../../components/AccessibleModal';
+import { AccessibleText as Text } from '../../components/AccessibleText';
+import { AccessibleTextInput as TextInput } from '../../components/AccessibleTextInput';
 import type { TextInputProps } from 'react-native';
 import { useFocusEffect, usePreventRemove } from '@react-navigation/native';
 import { isAxiosError } from 'axios';
@@ -7,6 +10,7 @@ import { ScreenHeader } from '../../components/ScreenHeader';
 import { AppButton } from '../../components/AppButton';
 import { FieldError } from '../../components/FieldError';
 import { useTheme } from '../../context/ThemeContext';
+import { useAccessibility } from '../../context/AccessibilityContext';
 import { beginMfaSetup, changePassword, confirmMfaSetup, deleteOwnAccount, disableMfa, fetchSecurityStatus, regenerateRecoveryCodes } from '../../api/security';
 import type { MfaSetupResult, SecurityErrorField, SecurityErrorResponse, SecurityProof, SecurityStatus } from '../../api/security';
 
@@ -19,15 +23,18 @@ type SecurityFieldProps = Omit<TextInputProps, 'secureTextEntry' | 'editable'> &
 // Pair each field with its own error and an accessible password visibility control.
 function SecurityField({ label, error, secret = false, disabled = false, style, ...inputProps }: SecurityFieldProps) {
   const { colors, theme } = useTheme();
+  const { textScale } = useAccessibility();
+  const { fontScale } = useWindowDimensions();
+  const stackToggle = textScale * fontScale > 1.6;
   const [visible, setVisible] = useState(false);
-  const errorColor = theme === 'dark' ? '#FF8A80' : '#C62828';
+  const errorColor = colors.error;
   return (
     <View style={styles.field}>
       <View style={styles.labelRow}>
         <Text style={[styles.label, { color: colors.text }]}>{label}</Text>
       </View>
-      <View style={[styles.inputRow, { backgroundColor: colors.surface, borderColor: error ? errorColor : colors.border }]}>
-        <TextInput accessibilityLabel={label} placeholderTextColor={colors.muted} autoCapitalize="none" autoCorrect={false} {...inputProps} editable={!disabled} secureTextEntry={secret && !visible} style={[styles.input, { color: colors.text }, style]} />
+      <View style={[styles.inputRow, { backgroundColor: colors.surface, borderColor: error ? errorColor : colors.controlBorder }, stackToggle && { flexDirection: 'column', alignItems: 'stretch' }]}>
+        <TextInput accessibilityLabel={label} accessibilityHint={error ? `Error: ${error}` : undefined} placeholderTextColor={colors.muted} autoCapitalize="none" autoCorrect={false} {...inputProps} editable={!disabled} secureTextEntry={secret && !visible} style={[styles.input, { color: colors.text }, stackToggle && { flex: 0 }, style]} />
         {secret && <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${visible ? 'Hide' : 'Show'} ${label.toLowerCase()}`} onPress={() => setVisible(current => !current)} disabled={disabled} style={styles.visibilityButton}><Text style={[styles.visibilityText, { color: colors.primary }]}>{visible ? 'Hide' : 'Show'}</Text></TouchableOpacity>}
       </View>
       <FieldError message={error} />
@@ -39,7 +46,7 @@ const clockText = (seconds: number) => `${Math.floor(seconds / 60)}:${String(sec
 
 export function SecurityScreen({ navigation }: any) {
   const { colors, theme } = useTheme();
-  const errorColor = theme === 'dark' ? '#FF8A80' : '#C62828';
+  const errorColor = colors.error;
   const [status, setStatus] = useState<SecurityStatus | null>(null);
   const [form, setForm] = useState<Form>({ ...EMPTY_FORM });
   const [errors, setErrors] = useState<FieldErrors>({});

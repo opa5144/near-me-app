@@ -1,5 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { AccessibleText as Text } from '../../components/AccessibleText';
+import { AccessibleTextInput as TextInput } from '../../components/AccessibleTextInput';
 import { useFocusEffect } from '@react-navigation/native';
 import { ScreenHeader } from '../../components/ScreenHeader';
 import { AppButton } from '../../components/AppButton';
@@ -73,7 +75,7 @@ function NotificationRow({ title, note, value, disabled, onChange }: { title: st
 
 export function NotificationsScreen({ navigation }: any) {
   const { colors, theme } = useTheme();
-  const errorColor = theme === 'dark' ? '#FF8A80' : '#C62828';
+  const errorColor = colors.error;
   const [model, setModel] = useState<NotificationsResponse | null>(null);
   const [settings, setSettings] = useState<NotificationSettings | null>(null);
   const [channels, setChannels] = useState<ChannelChoices | null>(null);

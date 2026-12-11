@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
-import { TextInput } from 'react-native';
+
+import { AccessibleTextInput as TextInput } from '../../components/AccessibleTextInput';
 import type { TextInputProps } from 'react-native';
 
 export type AccountInputMask = 'phone' | 'dob';

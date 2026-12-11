@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { registerSessionExpiredHandler } from './src/api/client';
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { NavigationContainer, DefaultTheme, DarkTheme } from '@react-navigation/native';
 
@@ -9,6 +9,7 @@ import { LoginScreen } from './src/screens/auth/LoginScreen';
 import { SignupScreen } from './src/screens/auth/SignupScreen';
 import { AppNavigator } from './src/navigation/AppNavigator';
 import { ThemeProvider, useTheme } from './src/context/ThemeContext';
+import { AccessibilityProvider, useAccessibility } from './src/context/AccessibilityContext';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 // Link names and parameter names match the actual authenticated root stack.
@@ -30,6 +31,7 @@ function MainApp() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [authRoute, setAuthRoute] = useState<'login' | 'signup'>('login');
   const { colors, isDark } = useTheme();
+  const { ready } = useAccessibility();
 
   // The API client calls this when the server rejects an expired session.
   // Leaving AppNavigator also unmounts its shared event data before another login.
@@ -51,7 +53,10 @@ function MainApp() {
     <NavigationContainer theme={navTheme} linking={linkingConfig}>
       <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={['top', 'left', 'right']}>
         <StatusBar style={isDark ? 'light' : 'dark'} />
-        {!isLoggedIn ? (
+        {!ready && <View style={styles.loading}>
+          <ActivityIndicator color={colors.primary} accessibilityLabel="Loading accessibility preferences" />
+        </View>}
+        {ready && (!isLoggedIn ? (
           authRoute === 'login' ? (
             <LoginScreen
               onLogin={() => setIsLoggedIn(true)}
@@ -64,7 +69,7 @@ function MainApp() {
           )
         ) : (
           <AppNavigator />
-        )}
+        ))}
       </SafeAreaView>
     </NavigationContainer>
   );
@@ -74,12 +79,15 @@ function MainApp() {
 export default function App() {
   return (
     <SafeAreaProvider>
-      <ThemeProvider>
-        <MainApp />
-      </ThemeProvider>
+      <AccessibilityProvider>
+        <ThemeProvider>
+          <MainApp />
+        </ThemeProvider>
+      </AccessibilityProvider>
     </SafeAreaProvider>
   );
 }
 const styles = StyleSheet.create({
   safe: { flex: 1 },
+  loading: { flex: 1, justifyContent: 'center', alignItems: 'center' },
 });

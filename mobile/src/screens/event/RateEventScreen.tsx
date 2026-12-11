@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet } from 'react-native';
+import { AccessibleText as Text } from '../../components/AccessibleText';
 import { useFocusEffect } from '@react-navigation/native';
 import { fetchEvent } from '../../api/events';
 import type { EventItem } from '../../data/events';

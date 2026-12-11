@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Image, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { AccessibleText as Text } from './AccessibleText';
+import { useAccessibility } from '../context/AccessibilityContext';
 import type { EventItem } from '../data/events';
 import { useTheme } from '../context/ThemeContext';
 import { FriendAvatarStack } from './FriendAvatarStack';
@@ -15,6 +17,9 @@ export function EventCard({ event, onPress, horizontal = false, interestedCount,
 }) {
   const { colors } = useTheme();
   const { fontScale } = useWindowDimensions();
+  const { textScale } = useAccessibility();
+  const effectiveScale = fontScale * textScale;
+  const expandedText = effectiveScale > 1.1;
   // Use the persisted image URL, falling back to the event emoji if loading fails.
   const [imageFailed, setImageFailed] = useState(false);
   // Reset a previous failure when this card is given a different image URL.
@@ -26,44 +31,46 @@ export function EventCard({ event, onPress, horizontal = false, interestedCount,
   const audience = [interestedTotal !== undefined ? `${interestedTotal} interested` : '',
     attendingTotal !== undefined ? `${attendingTotal} attending` : ''].filter(Boolean).join(' · ');
   const statusLabel = event.status === 'cancelled' ? 'Cancelled' : event.status === 'archived' ? 'Archived' : event.status === 'draft' ? 'Draft' : '';
-  const shownCategories = horizontal ? event.categories.slice(0, statusLabel ? 1 : 2) : event.categories;
+  const shownCategories = horizontal && !expandedText ? event.categories.slice(0, statusLabel ? 1 : 2) : event.categories;
   const hiddenCategoryCount = event.categories.length - shownCategories.length;
-  // Cards share a compact height at the device's font scale; their full text
-  // stays in the accessible summary and on the event's details page.
-  const cardHeight = Math.ceil(108 + (Math.max(1, fontScale) - 1) * 92);
+  // Keep the existing compact rows at default size. Larger text can grow the
+  // row beyond its minimum rather than clipping names, dates or prices.
+  const cardHeight = Math.ceil(108 + (Math.max(1, effectiveScale) - 1) * 92);
   const summary = [event.title || 'Untitled draft', isOwnEvent ? 'Mine' : '', statusLabel, event.categories.join(', '),
     event.date, event.time, formatEventPrice(event), event.venue, audience,
     goingFriends.length ? `${goingFriends.length} friends attending` : ''].filter(Boolean).join('. ');
 
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={summary}
-      style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }, horizontal && [styles.horizontal, { height: cardHeight }]]}>
+    <Pressable onPress={onPress} accessible accessibilityRole="button" accessibilityLabel={summary}
+      accessibilityHint="Opens the event details."
+      style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }, horizontal && [styles.horizontal,
+        expandedText ? { minHeight: cardHeight } : { height: cardHeight }]]}>
       <View style={[styles.art, { backgroundColor: event.accent }, horizontal && styles.horizontalArt]}>
         {event.status !== 'draft' && event.bannerImage && !imageFailed ? (
           <Image source={{ uri: event.bannerImage }} style={styles.bannerImage}
-            accessibilityLabel={event.title} onError={() => setImageFailed(true)} />
+            accessible={false} importantForAccessibility="no" onError={() => setImageFailed(true)} />
         ) : (
           <Text style={styles.emoji}>{event.emoji}</Text>
         )}
       </View>
       <View style={[styles.details, horizontal && styles.horizontalDetails]}>
-        <View style={[styles.categories, horizontal && styles.horizontalCategories]}>
+        <View style={[styles.categories, horizontal && !expandedText && styles.horizontalCategories]}>
           {Boolean(statusLabel) && <View style={[styles.categoryBadge, { borderColor: colors.border }]}>
-            <Text style={[styles.categoryText, { color: colors.muted }]} numberOfLines={1}>{statusLabel}</Text>
+            <Text style={[styles.categoryText, { color: colors.muted }]} numberOfLines={expandedText ? undefined : 1}>{statusLabel}</Text>
           </View>}
           {shownCategories.map(category => <View key={category} style={[styles.categoryBadge, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-            <Text style={[styles.categoryText, { color: colors.text }]} numberOfLines={1}>{category}</Text>
+            <Text style={[styles.categoryText, { color: colors.text }]} numberOfLines={expandedText ? undefined : 1}>{category}</Text>
           </View>)}
           {hiddenCategoryCount > 0 && <Text style={[styles.categoryText, { color: colors.muted }]}>+{hiddenCategoryCount}</Text>}
         </View>
-        <View style={styles.titleRow}>
-          <Text style={[styles.title, { color: colors.text }]} numberOfLines={horizontal ? 1 : 2}>{event.title || 'Untitled draft'}</Text>
-          <Text style={[styles.price, { color: colors.primary }]} numberOfLines={1}>{formatEventPrice(event)}</Text>
+        <View style={[styles.titleRow, expandedText && styles.expandedTitleRow]}>
+          <Text style={[styles.title, { color: colors.text }, expandedText && { flex: 0, flexShrink: 1 }]} numberOfLines={expandedText ? undefined : horizontal ? 1 : 2}>{event.title || 'Untitled draft'}</Text>
+          <Text style={[styles.price, { color: colors.primary }, expandedText && { maxWidth: '100%', textAlign: 'left' }]} numberOfLines={expandedText ? undefined : 1}>{formatEventPrice(event)}</Text>
         </View>
-        <Text style={[styles.meta, { color: colors.primary }]} numberOfLines={2}>{event.date} · {event.time}</Text>
-        <Text style={[styles.venue, { color: colors.muted }]} numberOfLines={1}>⌖ {event.venue}</Text>
-        {(audience || goingFriends.length > 0) && <View style={styles.footer}>
-          {Boolean(audience) && <Text style={[styles.audience, { color: colors.muted }]} numberOfLines={1}>{audience}</Text>}
+        <Text style={[styles.meta, { color: colors.primary }]} numberOfLines={expandedText ? undefined : 2}>{event.date} · {event.time}</Text>
+        <Text style={[styles.venue, { color: colors.muted }]} numberOfLines={expandedText ? undefined : 1}>⌖ {event.venue}</Text>
+        {(audience || goingFriends.length > 0) && <View style={[styles.footer, expandedText && { flexWrap: 'wrap' }]}>
+          {Boolean(audience) && <Text style={[styles.audience, { color: colors.muted }]} numberOfLines={expandedText ? undefined : 1}>{audience}</Text>}
           {goingFriends.length > 0 && <FriendAvatarStack friendsAttending={goingFriends} compact />}
         </View>}
       </View>
@@ -90,6 +97,7 @@ const styles = StyleSheet.create({
   details: { padding: 8, flex: 1, minWidth: 0 },
   horizontalDetails: { padding: 0, justifyContent: 'center' },
   titleRow: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
+  expandedTitleRow: { flexDirection: 'column', alignItems: 'flex-start', gap: 2 },
   title: { flex: 1, minWidth: 0, fontSize: 13, fontWeight: '800', lineHeight: 16 },
   price: { maxWidth: '45%', flexShrink: 1, textAlign: 'right', fontSize: 12, lineHeight: 16, fontWeight: '800' },
   meta: { fontSize: 10, lineHeight: 12, marginTop: 2 },

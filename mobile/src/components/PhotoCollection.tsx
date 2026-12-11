@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Image, Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { FlatList, Image, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { AccessibleModal as Modal } from './AccessibleModal';
+import { AccessibleText as Text } from './AccessibleText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { PersistedPhoto } from '../api/photos';
 import { AppButton } from './AppButton';
 import { useTheme } from '../context/ThemeContext';
+import { useAccessibility } from '../context/AccessibilityContext';
 
 const HERO_HEIGHT = 180;
 
@@ -28,6 +31,7 @@ function PhotoImage({ uri, label, full = false, headers }: { uri: string; label:
 // One display serves event/store details and read-only history without navigation params.
 export function PhotoCollection({ photos, fallbackUri, title = 'Photos', emoji, accent, mode = 'both', getImageHeaders }: PhotoCollectionProps) {
   const { colors } = useTheme();
+  const { reduceMotion } = useAccessibility();
   const { width: screenWidth } = useWindowDimensions();
   const items = useMemo(() => photos.length ? photos : fallbackUri ? [{ id: 'legacy', url: fallbackUri }] : [], [photos, fallbackUri]);
   const signature = items.map(photo => photo.id + ':' + photo.url).join('|');
@@ -52,7 +56,7 @@ export function PhotoCollection({ photos, fallbackUri, title = 'Photos', emoji, 
   const moveViewer = (index: number) => {
     const next = clampIndex(index);
     setViewerIndex(next);
-    viewerList.current?.scrollToIndex({ index: next, animated: true });
+    viewerList.current?.scrollToIndex({ index: next, animated: !reduceMotion });
   };
 
   if (mode === 'gallery' && !items.length) return null;

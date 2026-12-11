@@ -1,6 +1,8 @@
 // screens/settings/AccountScreen.tsx
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Image, ScrollView, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../components/AccessibleText';
+import { AccessibleTextInput as TextInput } from '../../components/AccessibleTextInput';
 import type { TextInputProps } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { isAxiosError } from 'axios';
@@ -30,9 +32,10 @@ type AccountFieldProps = TextInputProps & {
 function AccountField({ label, error, mask, style, autoGrow = false, ...inputProps }: AccountFieldProps) {
   const { colors, theme } = useTheme();
   const [contentHeight, setContentHeight] = useState(90);
-  const errorColor = theme === 'dark' ? '#FF8A80' : '#C62828';
+  const errorColor = colors.error;
   const fieldProps = {
     accessibilityLabel: label,
+    accessibilityHint: error ? `Error: ${error}` : undefined,
     placeholderTextColor: colors.muted,
     underlineColorAndroid: 'transparent',
     ...inputProps,
@@ -45,7 +48,7 @@ function AccountField({ label, error, mask, style, autoGrow = false, ...inputPro
     } : {}),
     style: [
       styles.input,
-      { backgroundColor: colors.surface, borderColor: error ? errorColor : colors.border, color: colors.text },
+      { backgroundColor: colors.surface, borderColor: error ? errorColor : colors.controlBorder, color: colors.text },
       inputProps.multiline && styles.bioInput,
       style,
       autoGrow && { height: contentHeight },
@@ -126,7 +129,7 @@ function accountErrorMessage(error: unknown, fallback: string): string {
 
 export function AccountScreen({ navigation }: any) {
   const { colors, theme } = useTheme();
-  const errorColor = theme === 'dark' ? '#FF8A80' : '#C62828';
+  const errorColor = colors.error;
   // Saved server values also update the profile cache used by the other screens.
   const { setUser: setGlobalUser } = useUserData();
 

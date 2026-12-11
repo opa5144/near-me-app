@@ -198,9 +198,9 @@ export function ItineraryScreen({ events: plannedEvents, onOpenEvent, onOpenSurp
           accessibilityState={{ selected: budgetId === option.id, disabled: isBusy }} disabled={isBusy}
           onPress={() => setBudgetId(option.id)} style={[styles.budgetChip, {
             backgroundColor: budgetId === option.id ? colors.primary : colors.background,
-            borderColor: budgetId === option.id ? colors.primary : colors.border,
+            borderColor: budgetId === option.id ? colors.primary : colors.controlBorder,
           }]}>
-          <AppText style={[styles.budgetChipText, { color: budgetId === option.id ? '#FFFFFF' : colors.text }]}>{option.label}</AppText>
+          <AppText style={[styles.budgetChipText, { color: budgetId === option.id ? colors.onPrimary : colors.text }]}>{option.label}</AppText>
         </TouchableOpacity>)}
       </View>
       {preferredCategories.length > 0 && <TouchableOpacity accessibilityRole="checkbox"
@@ -218,8 +218,8 @@ export function ItineraryScreen({ events: plannedEvents, onOpenEvent, onOpenSurp
         disabled={isBusy || (respectPreferences && preferencesLoading && !preferences)}
         onPress={() => onOpenSurprise({ budgetId, respectPreferences })}
         style={[styles.surpriseButton, { backgroundColor: colors.primary }, isBusy && styles.disabled]}>
-        <Ionicons name="dice-outline" size={18} color="#FFFFFF" />
-        <AppText style={styles.surpriseText}>Surprise Me!</AppText>
+        <Ionicons name="dice-outline" size={18} color={colors.onPrimary} />
+        <AppText style={[styles.surpriseText, { color: colors.onPrimary }]}>Surprise Me!</AppText>
       </TouchableOpacity>
     </View>
 
@@ -305,7 +305,7 @@ const styles = StyleSheet.create({
   prefRow: { flexDirection: 'row', gap: 8, alignItems: 'center', minHeight: 44, marginBottom: 8 },
   prefText: { flex: 1, fontSize: 12, fontWeight: '600' },
   surpriseButton: { width: '100%', minHeight: 46, borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 4 },
-  surpriseText: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
+  surpriseText: { fontSize: 14, fontWeight: '800' },
   dayToolbar: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
   dayPicker: { flex: 1, minWidth: 0, marginBottom: -14 },
   dayAction: { minWidth: 46, minHeight: 48, alignItems: 'center', justifyContent: 'center', gap: 3 },

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Image, Modal, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, FlatList, Image, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { AccessibleModal as Modal } from './AccessibleModal';
 import { Ionicons } from '@expo/vector-icons';
 import { AppText } from './AppText';
 import { useTheme } from '../context/ThemeContext';
@@ -102,12 +103,12 @@ export function InviteFriendsModal({ visible, eventId, eventTitle, onClose }: In
                       styles.inviteBtn,
                       {
                         backgroundColor: isInvited ? colors.surface : colors.primary,
-                        borderColor: colors.border,
+                        borderColor: colors.controlBorder,
                         borderWidth: isInvited ? 1 : 0,
                       },
                     ]}
                   >
-                    <AppText style={{ fontSize: 11, fontWeight: '800', color: isInvited ? colors.muted : '#FFFFFF' }}>
+                    <AppText style={{ fontSize: 11, fontWeight: '800', color: isInvited ? colors.muted : colors.onPrimary }}>
                       {isInvited ? 'Invited ✓' : sendingId === item.id ? 'Sending...' : 'Invite'}
                     </AppText>
                   </TouchableOpacity>

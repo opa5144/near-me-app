@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, View, KeyboardAvoidingView, Platform, Alert } from 'react-native';
+import { ScrollView, StyleSheet, View, KeyboardAvoidingView, Platform, Alert } from 'react-native';
+import { AccessibleText as Text } from '../../components/AccessibleText';
+import { AccessibleTextInput as TextInput } from '../../components/AccessibleTextInput';
 import { usePreventRemove } from '@react-navigation/native';
 import { ScreenHeader } from '../../components/ScreenHeader';
 import { AppButton } from '../../components/AppButton';
@@ -245,13 +247,17 @@ export function EditEventScreen({ eventId, onBack, onUpdated, mode = 'edit' }: P
         
         <View style={styles.formGroup}>
           <Text style={[styles.fieldLabel, { color: colors.text }]}>Event Title*</Text>
-          <TextInput value={title} onChangeText={setTitle} onBlur={() => validateFields(['title'])} editable={!isSaving} maxLength={150} style={[styles.fieldInput, { backgroundColor: colors.surface, borderColor: colors.border, color: colors.text }]} />
+          <TextInput value={title} onChangeText={setTitle} onBlur={() => validateFields(['title'])} editable={!isSaving} maxLength={150}
+            accessibilityLabel="Event title, required" accessibilityHint={errors.title || 'Use up to 150 characters.'}
+            style={[styles.fieldInput, { backgroundColor: colors.surface, borderColor: errors.title ? colors.error : colors.controlBorder, color: colors.text }]} />
           <FieldError message={errors.title} />
         </View>
 
         <View style={styles.formGroup}>
           <Text style={[styles.fieldLabel, { color: colors.text }]}>Description*</Text>
           <TextInput
+            accessibilityLabel="Event description, required"
+            accessibilityHint={errors.description || 'Describe what attendees can expect. Use up to 10,000 characters.'}
             value={description}
             onChangeText={setDescription}
             onBlur={() => validateFields(['description'])}
@@ -259,7 +265,7 @@ export function EditEventScreen({ eventId, onBack, onUpdated, mode = 'edit' }: P
             maxLength={10000}
             multiline
             numberOfLines={4}
-            style={[styles.fieldInput, styles.textArea, { backgroundColor: colors.surface, borderColor: colors.border, color: colors.text }]}
+            style={[styles.fieldInput, styles.textArea, { backgroundColor: colors.surface, borderColor: errors.description ? colors.error : colors.controlBorder, color: colors.text }]}
           />
           <FieldError message={errors.description} />
         </View>
@@ -318,7 +324,7 @@ const styles = StyleSheet.create({
   timeSection: { marginBottom: 14 },
   splitRow: { flexDirection: 'row', gap: 12 },
   fieldLabel: { fontSize: 11, fontWeight: '800', marginBottom: 6 },
-  fieldInput: { height: 44, borderRadius: 14, borderWidth: 1, paddingHorizontal: 10, fontSize: 14 },
-  textArea: { height: 88, paddingTop: 10, textAlignVertical: 'top' },
+  fieldInput: { minHeight: 44, borderRadius: 14, borderWidth: 1, paddingHorizontal: 10, paddingVertical: 10, fontSize: 14 },
+  textArea: { minHeight: 88, paddingTop: 10, textAlignVertical: 'top' },
   submitButton: { marginTop: 10 }
 });

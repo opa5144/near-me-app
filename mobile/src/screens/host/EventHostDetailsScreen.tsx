@@ -33,8 +33,8 @@ export function EventHostDetailsScreen({ event, onEditEvent, onRescheduleEvent, 
   refreshError: string | null;
   ratingRefreshKey?: number | string;
 }) {
-  const { colors, theme } = useTheme();
-  const revenueColor = theme === 'dark' ? '#69F0AE' : '#1B873F';
+  const { colors } = useTheme();
+  const revenueColor = colors.success;
   const [mapError, setMapError] = useState<string | null>(null);
   const [openingMap, setOpeningMap] = useState(false);
   const [calendarError, setCalendarError] = useState<string | null>(null);
@@ -147,17 +147,20 @@ export function EventHostDetailsScreen({ event, onEditEvent, onRescheduleEvent, 
         tintColor={colors.primary} colors={[colors.primary]} />}>
       {/* Top Header Bar with Back Link, In-App Invite & Share Button */}
       <View style={styles.topBar}>
-        <AppText onPress={() => { if (!reusing) onBack(); }} style={[styles.back, { color: colors.primary }]}>‹  Back to dashboard</AppText>
+        <AppText accessibilityRole="button" accessibilityLabel="Back to host dashboard" accessibilityState={{ disabled: reusing }} onPress={() => { if (!reusing) onBack(); }} style={[styles.back, { color: colors.primary }]}>‹  Back to dashboard</AppText>
         {!isDraft && <View style={styles.topBarActions}>
           <Pressable
+            accessibilityRole="button" accessibilityLabel="Invite friends to this event"
+            accessibilityState={{ disabled: invitationsDisabled }}
             onPress={() => setShowInviteModal(true)}
             disabled={invitationsDisabled}
-            style={[styles.invitePillButton, { backgroundColor: colors.surface, borderColor: colors.border }]}
+            style={[styles.invitePillButton, { backgroundColor: colors.surface, borderColor: colors.controlBorder }]}
           >
             <Ionicons name="person-add-outline" size={14} color={colors.primary} />
             <AppText style={[styles.invitePillText, { color: colors.primary }]}>Invite</AppText>
           </Pressable>
-          <Pressable onPress={handleShare} style={[styles.shareButton, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Share this event"
+            onPress={handleShare} style={[styles.shareButton, { backgroundColor: colors.surface, borderColor: colors.controlBorder }]}>
             <Ionicons name="share-social-outline" size={16} color={colors.primary} />
           </Pressable>
           {useTickets && <Pressable onPress={() => setShowCheckIn(true)} disabled={changing || refreshing || readOnly || checkInBusy}
@@ -222,9 +225,11 @@ export function EventHostDetailsScreen({ event, onEditEvent, onRescheduleEvent, 
           <AppText style={[styles.infoSub, { color: colors.muted }]}>{event.time}</AppText>
         </View>
         <Pressable
+          accessibilityRole="button" accessibilityLabel="Add this event to your calendar"
+          accessibilityState={{ disabled: openingCalendar || cancelled || archived || isDraft || !event.startsAt, busy: openingCalendar }}
           onPress={handleAddToCalendar}
           disabled={openingCalendar || cancelled || archived || isDraft || !event.startsAt}
-          style={[styles.mapButton, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          style={[styles.mapButton, { backgroundColor: colors.surface, borderColor: colors.controlBorder }]}>
           <Ionicons name="calendar" size={14} color={colors.primary} />
           <AppText style={[styles.mapButtonText, { color: colors.primary }]}>{openingCalendar ? 'Opening...' : 'Add to Calendar'}</AppText>
         </Pressable>
@@ -238,9 +243,11 @@ export function EventHostDetailsScreen({ event, onEditEvent, onRescheduleEvent, 
           <AppText style={[styles.infoSub, { color: colors.muted }]}>{event.address || event.location}</AppText>
         </View>
         <Pressable
+          accessibilityRole="button" accessibilityLabel="Open this event location in maps"
+          accessibilityState={{ disabled: openingMap || !event.address, busy: openingMap }}
           onPress={handleOpenMaps}
           disabled={openingMap || !event.address}
-          style={[styles.mapButton, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          style={[styles.mapButton, { backgroundColor: colors.surface, borderColor: colors.controlBorder }]}>
           <Ionicons name="navigate-outline" size={13} color={colors.primary} />
           <AppText style={[styles.mapButtonText, { color: colors.primary }]}>{openingMap ? 'Opening...' : 'Map'}</AppText>
         </Pressable>
@@ -249,11 +256,13 @@ export function EventHostDetailsScreen({ event, onEditEvent, onRescheduleEvent, 
 
       {/* Host Action Control */}
       {(isDraft || !readOnly) && <Pressable
+        accessibilityRole="button" accessibilityLabel={isDraft ? 'Resume this draft' : 'Edit event details'}
+        accessibilityState={{ disabled: changing || refreshing || reusing }}
         onPress={onEditEvent}
         disabled={changing || refreshing || reusing}
         style={[styles.editButton, { backgroundColor: colors.primary }]}>
-        <Ionicons name="create-outline" size={18} color="#FFFFFF" />
-        <AppText style={styles.editButtonText}>{isDraft ? 'Resume Draft' : 'Edit Event Details'}</AppText>
+        <Ionicons name="create-outline" size={18} color={colors.onPrimary} />
+        <AppText style={[styles.editButtonText, { color: colors.onPrimary }]}>{isDraft ? 'Resume Draft' : 'Edit Event Details'}</AppText>
       </Pressable>}
       {hasEnded && !cancelled && !archived && !isDraft && <AppButton title="Reschedule as New Event" onPress={onRescheduleEvent}
         style={{ marginTop: 10, marginBottom: 8 }} disabled={refreshing} />}
@@ -317,7 +326,7 @@ const styles = StyleSheet.create({
   infoMain: { fontSize: 12, fontWeight: '800' },
   infoSub: { fontSize: 11, marginTop: 3 },
   editButton: { minHeight: 44, paddingVertical: 10, borderRadius: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 10, marginBottom: 12 },
-  editButtonText: { color: '#FFFFFF', fontWeight: '800', fontSize: 14 },
+  editButtonText: { fontWeight: '800', fontSize: 14 },
   section: { fontSize: 16, fontWeight: '900', marginTop: 6, marginBottom: 6 },
   description: { fontSize: 12, lineHeight: 19, marginBottom: 12 },
   mapButton: { flexDirection: 'row', gap: 4, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },

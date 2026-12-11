@@ -1,20 +1,23 @@
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { AccessibleText as Text } from './AccessibleText';
 import { useFocusEffect } from '@react-navigation/native';
 import { fetchEventRating, saveEventRating } from '../api/eventRatings';
 import type { RatingResponse } from '../api/eventRatings';
 import { settingsErrorMessage } from '../api/settings';
 import { useTheme } from '../context/ThemeContext';
+import { useAccessibility } from '../context/AccessibilityContext';
 import { AppButton } from './AppButton';
 import { FieldError } from './FieldError';
 
 export function EventRatingForm({ eventId }: { eventId: string }) {
   const { colors } = useTheme();
   const { fontScale } = useWindowDimensions();
+  const { textScale } = useAccessibility();
   const [rowWidth, setRowWidth] = useState(0);
   // Five choices fit the normal viewport. Larger text can scroll horizontally
   // rather than wrapping the ratings into several rows or clipping labels.
-  const choiceWidth = Math.max(52 * Math.max(1, fontScale), (rowWidth - 16) / 5);
+  const choiceWidth = Math.max(52 * Math.max(1, fontScale * textScale), (rowWidth - 16) / 5);
   const [model, setModel] = useState<RatingResponse | null>(null);
   const [score, setScore] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
@@ -79,7 +82,7 @@ export function EventRatingForm({ eventId }: { eventId: string }) {
         {model.scores.map(option => <Pressable key={option.score} accessibilityRole="radio"
           accessibilityLabel={`${option.label}, ${option.score} out of 5`} accessibilityState={{ checked: score === option.score, disabled: saving || !model.eligibility.canRate }}
           disabled={saving || !model.eligibility.canRate} onPress={() => { setScore(option.score); setSaveError(null); setSaved(false); }}
-          style={[styles.choice, { width: choiceWidth, borderColor: score === option.score ? colors.primary : colors.border,
+          style={[styles.choice, { width: choiceWidth, borderColor: score === option.score ? colors.primary : colors.controlBorder,
             backgroundColor: score === option.score ? colors.primaryLight : colors.background }, (!model.eligibility.canRate || saving) && styles.disabled]}>
           <Text style={styles.emoji}>{option.emoji}</Text>
           <Text style={[styles.label, { color: colors.text }]}>{option.label}</Text>

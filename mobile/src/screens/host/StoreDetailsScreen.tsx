@@ -1,6 +1,7 @@
 
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, ScrollView, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../components/AccessibleText';
 import { useFocusEffect } from '@react-navigation/native';
 import { isAxiosError } from 'axios';
 
@@ -46,7 +47,7 @@ export function StoreDetailsScreen({
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
 
-  const errorColor = theme === 'dark' ? '#FF8A80' : '#C62828';
+  const errorColor = colors.error;
 
   useFocusEffect(useCallback(() => {
     let active = true;

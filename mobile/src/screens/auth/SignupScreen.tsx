@@ -1,9 +1,11 @@
 import { useEffect, useState, useRef } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../components/AccessibleText';
 import { AppButton } from '../../components/AppButton';
 import { ScreenHeader } from '../../components/ScreenHeader';
 import { useTheme } from '../../context/ThemeContext';
 import { AppTextInput } from '../../components/AppTextInput';
+import { AccessibilityOnboarding } from '../../components/AccessibilityOnboarding';
 import axios from 'axios';
 import { signupUser, checkUsernameAvailability } from '../../api/client';
 import type { SignupErrorResponse, SignupRequest } from '../../api/client';
@@ -37,7 +39,7 @@ type SignupScreenProps = {
 
 export function SignupScreen({ onBackToLogin }: SignupScreenProps) {
   const { colors, theme } = useTheme();
-  const errorColor = theme === 'dark' ? '#FF8A80' : '#C62828';
+  const errorColor = colors.error;
   const [form, setForm] = useState({
     firstName: '',
     lastName: '',
@@ -51,6 +53,7 @@ export function SignupScreen({ onBackToLogin }: SignupScreenProps) {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [accountCreated, setAccountCreated] = useState(false);
+  const [createdAccountId, setCreatedAccountId] = useState<string | null>(null);
   const [usernameStatus, setUsernameStatus] = useState<'idle' | 'checking' | 'available' | 'taken' | 'unavailable'>('idle');
   const checkedUsername = useRef('');
   const usernameRevision = useRef(0);
@@ -153,12 +156,9 @@ export function SignupScreen({ onBackToLogin }: SignupScreenProps) {
       });
       setAccountCreated(true);
       setForm(current => ({ ...current, password: '' }));
-      Alert.alert(
-        'Account created',
-        result.message,
-        [{text: 'Back to Login', onPress: onBackToLogin}],
-        {cancelable: false},
-      );
+      // Signup still returns to login, after offering a one-time accessibility
+      // setup. No password or authentication token is kept in that screen.
+      setCreatedAccountId(result.user._id);
     } catch (error){ //catches account creation errors  
       let message = 'Unable to create account. Please try again.';
       const fieldErrors: FieldErrors = {};
@@ -182,6 +182,8 @@ export function SignupScreen({ onBackToLogin }: SignupScreenProps) {
     }
 
   }
+
+  if (createdAccountId) return <AccessibilityOnboarding accountId={createdAccountId} onComplete={onBackToLogin} />;
 
   return (
     <ScrollView

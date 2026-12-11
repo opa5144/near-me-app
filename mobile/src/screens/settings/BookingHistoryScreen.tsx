@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../components/AccessibleText';
 import { useFocusEffect } from '@react-navigation/native';
 import { isAxiosError } from 'axios';
 import { ScreenHeader } from '../../components/ScreenHeader';
@@ -11,7 +12,7 @@ import { useTheme } from '../../context/ThemeContext';
 
 export function BookingHistoryScreen({ navigation }: any) {
   const { colors, theme } = useTheme();
-  const errorColor = theme === 'dark' ? '#FF8A80' : '#C62828';
+  const errorColor = colors.error;
   const [bookings, setBookings] = useState<BookingHistoryItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

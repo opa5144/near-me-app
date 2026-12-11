@@ -1,6 +1,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { AccessibleText as Text } from '../../components/AccessibleText';
 import { useFocusEffect } from '@react-navigation/native';
 import { EventItem, eventCategories } from '../../data/events';
 import { ScreenHeader } from '../../components/ScreenHeader';
@@ -162,6 +163,8 @@ export function HomeScreen({
           </Text>
           <Text
             onPress={onSeeAll}
+            accessibilityRole="link"
+            accessibilityLabel="Browse more events in Search"
             style={[styles.detailsLink, { color: colors.primary }]}
           >
             Explore events →
@@ -176,6 +179,8 @@ export function HomeScreen({
 
         <Text
           onPress={onSeeAll}
+          accessibilityRole="link"
+          accessibilityLabel="See all events in Search"
           style={[styles.seeAll, { color: colors.primary }]}
         >
           See All

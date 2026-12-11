@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ElementRef } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { AccessibleText as Text } from '../../components/AccessibleText';
+import { AccessibleTextInput as TextInput } from '../../components/AccessibleTextInput';
 import { useFocusEffect } from '@react-navigation/native';
 
 import { EventItem, categories, eventCategories } from '../../data/events';
@@ -20,6 +22,7 @@ import { AppButton } from '../../components/AppButton';
 import { FieldError } from '../../components/FieldError';
 
 import { useTheme } from '../../context/ThemeContext';
+import { useAccessibility } from '../../context/AccessibilityContext';
 import { useUserData } from '../../context/UserDataContext';
 import { isAvailableEvent } from '../../utils/eventAvailability';
 
@@ -44,6 +47,7 @@ export function SearchScreen({
   onOpenStore: (store: StoreItem) => void;
 }) {
   const { colors } = useTheme();
+  const { reduceMotion } = useAccessibility();
   const { user, profileLoading, profileError, refreshProfile } = useUserData();
   const currentUserId = typeof user?._id === 'string' && /^[a-f0-9]{24}$/i.test(user._id)
     ? user._id.toLowerCase() : null;
@@ -214,7 +218,7 @@ export function SearchScreen({
   const changePage = (nextCursor: string | null, number: number) => {
     if (!nextCursor || eventsLoading || priceError) return;
     setPage({ filterKey, cursor: nextCursor, number });
-    scroll.current?.scrollTo({ y: Math.max(0, resultsOffset.current - 8), animated: true });
+    scroll.current?.scrollTo({ y: Math.max(0, resultsOffset.current - 8), animated: !reduceMotion });
   };
 
   const showEvents = selectedType !== 'Stores';

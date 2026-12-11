@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../../components/AccessibleText';
 import { useFocusEffect } from '@react-navigation/native';
 import { isAxiosError } from 'axios';
 import { AppButton } from '../../components/AppButton';
@@ -41,7 +42,7 @@ function DetailRow({ label, value }: { label: string; value: string }) {
 // Historical event details stay static; eligible attendees may add/update their rating.
 export function BookingHistoryDetailsScreen({ navigation, route }: BookingHistoryDetailsScreenProps) {
   const { colors, theme } = useTheme();
-  const errorColor = theme === 'dark' ? '#FF8A80' : '#C62828';
+  const errorColor = colors.error;
   const params = route.params as { bookingId?: unknown } | undefined;
   const bookingId = typeof params?.bookingId === 'string' ? params.bookingId : undefined;
   const [booking, setBooking] = useState<BookingHistoryItem | null>(null);

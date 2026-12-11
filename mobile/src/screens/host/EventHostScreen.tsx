@@ -21,7 +21,7 @@ export function EventHostScreen({ events, onOpenEvent, onCreateEvent, onCreateSt
   onCreateStore: () => void;
   onOpenStore: (store: StoreItem) => void;
 }) {
-  const { colors, theme } = useTheme();
+  const { colors } = useTheme();
   const { refreshEvents, isLoading: eventsLoading } = useEvents();
   const { stores, storesError, storesLoading, refreshStores } = useUserData();
   const [refreshing, setRefreshing] = useState(false);
@@ -69,7 +69,7 @@ export function EventHostScreen({ events, onOpenEvent, onCreateEvent, onCreateSt
   }, [events, clockNow]);
   const visibleEvents = eventGroups[eventFilter];
 
-  const revenueColor = theme === 'dark' ? '#69F0AE' : '#1B873F';
+  const revenueColor = colors.success;
 
   const onPullToRefresh = async () => {
     setRefreshing(true);
@@ -315,7 +315,7 @@ export function EventHostScreen({ events, onOpenEvent, onCreateEvent, onCreateSt
           accessibilityLabel={`${filter} events, ${eventGroups[filter].length}`}
           onPress={() => setEventFilter(filter)}
           style={[styles.eventFilter, { backgroundColor: eventFilter === filter ? colors.primary : colors.surface }]}>
-          <AppText style={styles.eventFilterLabel} color={eventFilter === filter ? '#FFFFFF' : colors.text}>
+          <AppText style={styles.eventFilterLabel} color={eventFilter === filter ? colors.onPrimary : colors.text}>
             {{ active: 'Active', completed: 'Completed', archived: 'Archived', drafts: 'Drafts' }[filter]} ({eventGroups[filter].length})
           </AppText>
         </Pressable>)}
@@ -350,13 +350,13 @@ export function EventHostScreen({ events, onOpenEvent, onCreateEvent, onCreateSt
         <ActivityIndicator color={colors.primary} style={{ marginVertical: 16 }} />
       ) : storesError && stores.length === 0 ? (
         <View>
-          <AppText accessibilityRole="alert" color={theme === 'dark' ? '#FF8A80' : '#C62828'}>{storesError}</AppText>
+          <AppText accessibilityRole="alert" color={colors.error}>{storesError}</AppText>
           <AppButton title="Retry stores" variant="secondary" onPress={() => { void refreshStores(true); }} style={{ marginTop: 12 }} />
         </View>
       ) : stores.length ? stores.map(store => <StoreCard key={store.id} store={store} horizontal onPress={() => onOpenStore(store)} />)
         : <AppText variant="bodyMedium" color={colors.muted} style={styles.empty}>You have no stores yet. Create a store to publish your business.</AppText>}
       {storesError && stores.length > 0 && <View>
-        <AppText accessibilityRole="alert" color={theme === 'dark' ? '#FF8A80' : '#C62828'}>{storesError}</AppText>
+        <AppText accessibilityRole="alert" color={colors.error}>{storesError}</AppText>
         <AppButton title="Retry stores" variant="secondary" onPress={() => { void refreshStores(true); }} style={{ marginTop: 12 }} />
       </View>}
     </ScrollView>

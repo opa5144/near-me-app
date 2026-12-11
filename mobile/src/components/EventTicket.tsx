@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, Image, Modal, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, AppState, Image, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { AccessibleModal as Modal } from './AccessibleModal';
+import { AccessibleText as Text } from './AccessibleText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { isAxiosError } from 'axios';
 import { AppButton } from './AppButton';

@@ -1,5 +1,7 @@
 import React from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from './AccessibleText';
+import { AccessibleTextInput as TextInput } from './AccessibleTextInput';
 import { useTheme } from '../context/ThemeContext';
 import { FieldError } from './FieldError';
 
@@ -27,9 +29,12 @@ export function PriceInputField({ label, price, onPriceChange, placeholder = '0'
   return (
     <View style={styles.formGroup}>
       <Text style={[styles.fieldLabel, { color: colors.text }]}>{label}</Text>
-      <View style={[styles.fieldInputButton, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <View style={[styles.fieldInputButton, { backgroundColor: colors.surface, borderColor: error ? colors.error : colors.controlBorder }]}>
         <Text style={[styles.currencySymbol, { color: colors.muted }]}>$</Text>
         <TextInput
+          accessibilityLabel={label}
+          accessibilityHint={error || 'Amount in dollars, with up to two decimal places. Leave blank for a free event.'}
+          accessibilityState={{ disabled }}
           value={price}
           onChangeText={(text) => onPriceChange(sanitizePrice(text))}
           onBlur={onBlur}
@@ -49,7 +54,7 @@ export function PriceInputField({ label, price, onPriceChange, placeholder = '0'
 const styles = StyleSheet.create({
   formGroup: { marginBottom: 14 },
   fieldLabel: { fontSize: 11, fontWeight: '800', marginBottom: 6 },
-  fieldInputButton: { height: 44, borderRadius: 14, borderWidth: 1, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center' },
+  fieldInputButton: { minHeight: 44, borderRadius: 14, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 8, flexDirection: 'row', alignItems: 'center' },
   fieldInputText: { flex: 1, fontSize: 12, fontWeight: '600', padding: 0 },
   currencySymbol: { fontSize: 12, fontWeight: '700', marginRight: 6 },
   helperText: { fontSize: 10, fontWeight: '600', marginTop: 4, paddingHorizontal: 4 },

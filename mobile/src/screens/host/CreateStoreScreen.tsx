@@ -1,6 +1,9 @@
 
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { AccessibleModal as Modal } from '../../components/AccessibleModal';
+import { AccessibleText as Text } from '../../components/AccessibleText';
+import { AccessibleTextInput as TextInput } from '../../components/AccessibleTextInput';
 import { usePreventRemove } from '@react-navigation/native';
 import { AppButton } from '../../components/AppButton';
 import { ScreenHeader } from '../../components/ScreenHeader';
@@ -111,7 +114,7 @@ export function CreateStoreScreen({ onBack, onCreated }: Props) {
     }
   };
 
-  const inputStyle = [styles.input, { color: colors.text, borderColor: colors.border, backgroundColor: colors.surface }];
+  const inputStyle = [styles.input, { color: colors.text, borderColor: colors.controlBorder, backgroundColor: colors.surface }];
   return (
     <KeyboardAvoidingView style={[styles.container, { backgroundColor: colors.background }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
@@ -121,7 +124,7 @@ export function CreateStoreScreen({ onBack, onCreated }: Props) {
         <View pointerEvents={isSaving ? 'none' : 'auto'}>
           <Text style={[styles.label, { color: colors.text }]}>Business Name</Text>
           <TextInput value={storeName} onChangeText={setStoreName} onBlur={() => validateFields(['name'])} editable={!isSaving} maxLength={150} placeholder="e.g. Clover Bakery"
-            accessibilityLabel="Business name" placeholderTextColor={colors.muted} style={inputStyle} />
+            accessibilityLabel="Business name, required" accessibilityHint={errors.name || 'Use up to 150 characters.'} placeholderTextColor={colors.muted} style={inputStyle} />
           <FieldError message={errors.name} />
 
           <CategoryPickerField label="Vendor Categories" categories={storeCategories} selectedCategories={selectedCategories}
@@ -130,20 +133,20 @@ export function CreateStoreScreen({ onBack, onCreated }: Props) {
 
           <Text style={[styles.label, { color: colors.text }]}>Store Description</Text>
           <TextInput value={description} onChangeText={setDescription} onBlur={() => validateFields(['description'])} editable={!isSaving} maxLength={5000} multiline numberOfLines={5}
-            textAlignVertical="top" accessibilityLabel="Store description" placeholder="Share your specialties with customers…"
+            textAlignVertical="top" accessibilityLabel="Store description, required" accessibilityHint={errors.description || 'Use up to 5,000 characters.'} placeholder="Share your specialties with customers…"
             placeholderTextColor={colors.muted} style={[...inputStyle, styles.description]} />
           <FieldError message={errors.description} />
 
           <Text style={[styles.label, { color: colors.text }]}>Contact Information</Text>
           <Text style={[styles.hint, { color: colors.muted }]}>All contact details are optional.</Text>
           <TextInput value={phone} onChangeText={setPhone} onBlur={() => validateFields(['phone'])} editable={!isSaving} maxLength={30} keyboardType="phone-pad"
-            accessibilityLabel="Business phone number" placeholder="Phone number (optional)" placeholderTextColor={colors.muted} style={inputStyle} />
+            accessibilityLabel="Business phone number" accessibilityHint={errors.phone || 'Optional business contact number.'} placeholder="Phone number (optional)" placeholderTextColor={colors.muted} style={inputStyle} />
           <FieldError message={errors.phone} />
           <TextInput value={email} onChangeText={setEmail} onBlur={() => validateFields(['email'])} editable={!isSaving} maxLength={254} keyboardType="email-address" autoCapitalize="none" autoCorrect={false}
-            accessibilityLabel="Business email address" placeholder="Email address (optional)" placeholderTextColor={colors.muted} style={[inputStyle, styles.contactInput]} />
+            accessibilityLabel="Business email address" accessibilityHint={errors.email || 'Optional business contact email.'} placeholder="Email address (optional)" placeholderTextColor={colors.muted} style={[inputStyle, styles.contactInput]} />
           <FieldError message={errors.email} />
           <TextInput value={website} onChangeText={setWebsite} onBlur={() => validateFields(['website'])} editable={!isSaving} maxLength={500} keyboardType="url" autoCapitalize="none" autoCorrect={false}
-            accessibilityLabel="Business website" placeholder="Website URL (optional, include https://)" placeholderTextColor={colors.muted} style={[inputStyle, styles.contactInput]} />
+            accessibilityLabel="Business website" accessibilityHint={errors.website || 'Optional. Include https:// at the beginning of the address.'} placeholder="Website URL (optional, include https://)" placeholderTextColor={colors.muted} style={[inputStyle, styles.contactInput]} />
           <FieldError message={errors.website} />
 
           <Text style={[styles.label, { color: colors.text }]}>Store Address</Text>
@@ -153,7 +156,7 @@ export function CreateStoreScreen({ onBack, onCreated }: Props) {
 
           <Text style={[styles.label, { color: colors.text }]}>Business Timezone</Text>
           <TextInput value={timeZone} onChangeText={setTimeZone} onBlur={() => validateFields(['timeZone'])} editable={!isSaving} autoCapitalize="none" autoCorrect={false}
-            accessibilityLabel="Business timezone" placeholder="America/New_York" placeholderTextColor={colors.muted} style={inputStyle} />
+            accessibilityLabel="Business timezone, required" accessibilityHint={errors.timeZone || 'Use the timezone of your store, for example America slash New York.'} placeholder="America/New_York" placeholderTextColor={colors.muted} style={inputStyle} />
           <FieldError message={errors.timeZone} />
           <Text style={[styles.hint, { color: colors.muted }]}>Use the timezone where your store is located.</Text>
 
@@ -188,7 +191,7 @@ const styles = StyleSheet.create({
   backButton: { paddingHorizontal: 8, marginLeft: -8, marginBottom: 8 },
   backText: { fontWeight: '800', fontSize: 14 },
   label: { fontSize: 13, fontWeight: '800', marginTop: 18, marginBottom: 8 },
-  input: { minHeight: 46, borderRadius: 14, borderWidth: 1, paddingHorizontal: 14, fontSize: 14 },
+  input: { minHeight: 46, borderRadius: 14, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 10, fontSize: 14 },
   description: { minHeight: 110, paddingTop: 12 },
   contactInput: { marginTop: 10 },
   hint: { fontSize: 12, lineHeight: 18, marginBottom: 12, marginTop: 5 },

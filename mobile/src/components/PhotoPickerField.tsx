@@ -1,6 +1,7 @@
 
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from './AccessibleText';
 import * as ImagePicker from 'expo-image-picker';
 import { MAX_PHOTOS, preparePhoto } from '../api/photos';
 import type { EditablePhoto } from '../api/photos';

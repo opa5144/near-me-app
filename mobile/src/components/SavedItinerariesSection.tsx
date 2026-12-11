@@ -10,7 +10,7 @@ interface SavedItinerariesSectionProps {
   selectedId: string | null;
   expandedIds: Record<string, boolean>;
   deleteDisabled?: boolean;
-  colors: { surface: string; border: string; primary: string; text: string; muted: string };
+  colors: { surface: string; border: string; controlBorder: string; primary: string; onPrimary: string; text: string; muted: string; error: string };
   resolveEvents: (item: SavedItinerary) => EventItem[];
   sortEvents: (list: EventItem[]) => EventItem[];
   onSelect: (item: SavedItinerary) => void;
@@ -32,11 +32,11 @@ export function SavedItinerariesSection({
         const isSelected = selectedId === item.id; // Highlight card with primary color when active.
         const isExpanded = Boolean(expandedIds[item.id]); // Dropdown stays collapsed until toggled.
         const cardEvents = sortEvents(resolveEvents(item)); // Chronological events for dropdown display.
-        const primaryText = isSelected ? '#FFFFFF' : colors.text;
-        const secondaryText = isSelected ? 'rgba(255, 255, 255, 0.85)' : colors.muted;
+        const primaryText = isSelected ? colors.onPrimary : colors.text;
+        const secondaryText = isSelected ? colors.onPrimary : colors.muted;
 
         return (
-          <View key={item.id} style={[styles.card, { backgroundColor: isSelected ? colors.primary : colors.surface, borderColor: isSelected ? colors.primary : colors.border }]}>
+          <View key={item.id} style={[styles.card, { backgroundColor: isSelected ? colors.primary : colors.surface, borderColor: isSelected ? colors.primary : colors.controlBorder }]}>
             <View style={styles.topRow}>
               <TouchableOpacity style={styles.nameBtn} activeOpacity={0.8} onPress={() => onSelect(item)} accessibilityRole="button"
                 accessibilityLabel={`View ${item.title}`} accessibilityState={{ selected: isSelected }}>
@@ -53,17 +53,17 @@ export function SavedItinerariesSection({
                 )}
                 <TouchableOpacity style={[styles.iconBtn, deleteDisabled && styles.disabled]} onPress={() => onDelete(item)} disabled={deleteDisabled}
                   accessibilityRole="button" accessibilityLabel={`Delete ${item.title}`} accessibilityState={{ disabled: deleteDisabled }}>
-                  <Ionicons name="trash-outline" size={18} color={isSelected ? '#FFFFFF' : '#EF4444'} />
+                  <Ionicons name="trash-outline" size={18} color={isSelected ? colors.onPrimary : colors.error} />
                 </TouchableOpacity>
               </View>
             </View>
 
             {isExpanded && cardEvents.length > 0 && (
-              <View style={[styles.eventsList, { borderTopColor: isSelected ? 'rgba(255, 255, 255, 0.25)' : colors.border }]}>
+              <View style={[styles.eventsList, { borderTopColor: isSelected ? colors.onPrimary : colors.border }]}>
                 {cardEvents.map(ev => (
                   <TouchableOpacity key={ev.id} style={styles.eventRow} activeOpacity={0.75} onPress={() => onOpenEvent(ev)} accessibilityRole="button"
                     accessibilityLabel={`View ${ev.title}, ${[ev.date, ev.time].filter(Boolean).join(', ')}`}>
-                    <Ionicons name="ellipse" size={6} color={isSelected ? '#FFFFFF' : colors.primary} />
+                    <Ionicons name="ellipse" size={6} color={isSelected ? colors.onPrimary : colors.primary} />
                     <AppText style={[styles.eventText, { color: primaryText }]} numberOfLines={1}>{ev.title || 'Untitled Event'}</AppText>
                     <AppText style={[styles.eventMeta, { color: secondaryText }]} numberOfLines={1}>{[ev.date, ev.time].filter(Boolean).join(' · ')}</AppText>
                   </TouchableOpacity>

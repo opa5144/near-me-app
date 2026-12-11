@@ -93,13 +93,13 @@ export function FriendActionButton({ targetUserId, initialStatus, requestId, dis
   const isPressable = status === 'none' || status === 'pending_received';
   const label = { none: 'Add Friend', pending_sent: 'Requested', pending_received: 'Accept Request', accepted: 'Friends' }[status];
   const icon = ({ none: 'person-add-outline', pending_sent: 'time-outline', pending_received: 'checkmark-circle-outline', accepted: 'people' } as const)[status];
-  const activeColor = isPressable ? '#FFFFFF' : status === 'accepted' ? colors.text : colors.muted;
+  const activeColor = isPressable ? colors.onPrimary : status === 'accepted' ? colors.text : colors.muted;
   return <View style={styles.container}>
     <TouchableOpacity accessibilityRole="button" accessibilityLabel={label}
       accessibilityState={{ disabled: disabled || !isPressable || busy, busy }}
       disabled={disabled || !isPressable || busy} onPress={() => void handlePress()} activeOpacity={0.8}
       style={[styles.button, { backgroundColor: isPressable ? colors.primary : colors.surface,
-        borderColor: isPressable ? colors.primary : colors.border }, (busy || disabled) && styles.disabled]}>
+        borderColor: isPressable ? colors.primary : colors.controlBorder }, (busy || disabled) && styles.disabled]}>
       {busy ? <ActivityIndicator size="small" color={activeColor} /> : <>
         <Ionicons name={icon} size={14} color={activeColor} />
         <AppText style={[styles.text, { color: activeColor }]}>{label}</AppText>

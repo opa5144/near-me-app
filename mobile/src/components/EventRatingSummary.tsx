@@ -1,23 +1,26 @@
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, AppState, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, AppState, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { AccessibleText as Text } from './AccessibleText';
 import { useFocusEffect } from '@react-navigation/native';
 import { fetchEventRatingSummary } from '../api/eventRatings';
 import type { RatingSummary } from '../api/eventRatings';
 import { settingsErrorMessage } from '../api/settings';
 import { useTheme } from '../context/ThemeContext';
+import { useAccessibility } from '../context/AccessibilityContext';
 import { AppButton } from './AppButton';
 import { FieldError } from './FieldError';
 
 export function EventRatingSummary({ eventId, refreshKey }: { eventId: string; refreshKey?: number | string }) {
   const { colors } = useTheme();
   const { fontScale } = useWindowDimensions();
+  const { textScale } = useAccessibility();
   const [rowWidth, setRowWidth] = useState(0);
   const [model, setModel] = useState<RatingSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const longestCount = Math.max(1, ...(model?.counts.map(option => String(option.count).length) || []));
-  const optionWidth = Math.max(Math.max(52, longestCount * 9 + 8) * Math.max(1, fontScale), (rowWidth - 16) / 5);
+  const optionWidth = Math.max(Math.max(52, longestCount * 9 + 8) * Math.max(1, fontScale * textScale), (rowWidth - 16) / 5);
   useFocusEffect(useCallback(() => {
     let active = true;
     let controller: AbortController | undefined;

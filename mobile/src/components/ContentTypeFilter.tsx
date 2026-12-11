@@ -1,5 +1,6 @@
 
-import { ScrollView, Pressable, StyleSheet, Text } from 'react-native';
+import { ScrollView, Pressable, StyleSheet } from 'react-native';
+import { AccessibleText as Text } from './AccessibleText';
 import { useTheme } from '../context/ThemeContext';
 
 export type ContentType = 'All' | 'Stores' | 'Events';
@@ -35,11 +36,11 @@ export function ContentTypeFilter({ selectedType, onSelectType }: ContentTypeFil
               styles.chip,
               {
                 backgroundColor: selected ? colors.primary : colors.surface,
-                borderColor: selected ? colors.primary : colors.border,
+                borderColor: selected ? colors.primary : colors.controlBorder,
               },
             ]}
           >
-            <Text style={[styles.chipText, { color: selected ? '#FFFFFF' : colors.text }]}>
+            <Text style={[styles.chipText, { color: selected ? colors.onPrimary : colors.text }]}>
               {type}
             </Text>
           </Pressable>

@@ -47,12 +47,12 @@ export function AcceptRequestCard({ item, colors, onAccept, onReject }: AcceptRe
           style={[styles.modalActionBtn, { backgroundColor: colors.primary }]}
           activeOpacity={0.8}
         >
-          <AppText style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }}>{busy ? 'Saving...' : 'Accept'}</AppText>
+          <AppText style={{ color: colors.onPrimary, fontSize: 11, fontWeight: '800' }}>{busy ? 'Saving...' : 'Accept'}</AppText>
         </TouchableOpacity>
 
         <TouchableOpacity
           onPress={() => void respond('reject')} disabled={busy} accessibilityRole="button"
-          style={[styles.modalActionBtn, { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }]}
+          style={[styles.modalActionBtn, { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.controlBorder }]}
           activeOpacity={0.8}
         >
           <AppText style={{ color: colors.text, fontSize: 11, fontWeight: '800' }}>Decline</AppText>

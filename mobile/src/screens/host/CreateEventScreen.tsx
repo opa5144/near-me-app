@@ -1,6 +1,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, TextInput, View, KeyboardAvoidingView, Platform, Alert } from 'react-native';
+import { ScrollView, StyleSheet, View, KeyboardAvoidingView, Platform, Alert } from 'react-native';
+import { AccessibleTextInput as TextInput } from '../../components/AccessibleTextInput';
 import { usePreventRemove } from '@react-navigation/native';
 import { ScreenHeader } from '../../components/ScreenHeader';
 import { AppButton } from '../../components/AppButton';
@@ -173,7 +174,10 @@ export function CreateEventScreen({ onBack, onCreated }: Props) {
         {/* Title Field (Mandatory) */}
         <View style={styles.formGroup}>
           <AppText style={[styles.fieldLabel, { color: colors.text }]}>Event Title*</AppText>
-          <TextInput value={title} onChangeText={setTitle} onBlur={() => validateFields(['title'])} editable={!isSaving} maxLength={150} placeholder="e.g., Hardcore Synthwave Experience" placeholderTextColor={colors.muted} style={[styles.fieldInput, { backgroundColor: colors.surface, borderColor: colors.border, color: colors.text }]} />
+          <TextInput value={title} onChangeText={setTitle} onBlur={() => validateFields(['title'])} editable={!isSaving} maxLength={150}
+            accessibilityLabel="Event title, required" accessibilityHint={errors.title || 'Use up to 150 characters.'}
+            placeholder="e.g., Hardcore Synthwave Experience" placeholderTextColor={colors.muted}
+            style={[styles.fieldInput, { backgroundColor: colors.surface, borderColor: errors.title ? colors.error : colors.controlBorder, color: colors.text }]} />
           <FieldError message={errors.title} />
         </View>
 
@@ -181,6 +185,8 @@ export function CreateEventScreen({ onBack, onCreated }: Props) {
         <View style={styles.formGroup}>
           <AppText style={[styles.fieldLabel, { color: colors.text }]}>Description*</AppText>
           <TextInput
+            accessibilityLabel="Event description, required"
+            accessibilityHint={errors.description || 'Describe what attendees can expect. Use up to 10,000 characters.'}
             value={description}
             onChangeText={setDescription}
             onBlur={() => validateFields(['description'])}
@@ -190,7 +196,7 @@ export function CreateEventScreen({ onBack, onCreated }: Props) {
             placeholderTextColor={colors.muted}
             multiline
             numberOfLines={4}
-            style={[styles.fieldInput, styles.textArea, { backgroundColor: colors.surface, borderColor: colors.border, color: colors.text }]}
+            style={[styles.fieldInput, styles.textArea, { backgroundColor: colors.surface, borderColor: errors.description ? colors.error : colors.controlBorder, color: colors.text }]}
           />
           <FieldError message={errors.description} />
         </View>
@@ -260,7 +266,7 @@ const styles = StyleSheet.create({
   badgeContainer: { marginTop: 6, paddingHorizontal: 4 },
   overnightBadgeText: { fontSize: 11, fontWeight: '700' },
   fieldLabel: { fontSize: 11, fontWeight: '800', marginBottom: 6 },
-  fieldInput: { height: 44, borderRadius: 14, borderWidth: 1, paddingHorizontal: 10, fontSize: 14 },
-  textArea: { height: 88, paddingTop: 10, textAlignVertical: 'top' },
+  fieldInput: { minHeight: 44, borderRadius: 14, borderWidth: 1, paddingHorizontal: 10, paddingVertical: 10, fontSize: 14 },
+  textArea: { minHeight: 88, paddingTop: 10, textAlignVertical: 'top' },
   submitButton: { marginTop: 10 }
 });

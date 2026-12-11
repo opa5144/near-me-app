@@ -1,5 +1,7 @@
 import React, { useState, useCallback, useRef, useEffect } from 'react';
-import { StyleSheet, Text, TextInput, View, TouchableOpacity, ActivityIndicator, Keyboard } from 'react-native';
+import { StyleSheet, View, TouchableOpacity, ActivityIndicator, Keyboard } from 'react-native';
+import { AccessibleText as Text } from './AccessibleText';
+import { AccessibleTextInput as TextInput } from './AccessibleTextInput';
 import debounce from 'lodash.debounce';
 import { fetchPlaceSuggestions, fetchPlaceDetails, createSessionToken, PlaceSuggestion, EventPlace } from '../api/maps';
 import { useTheme } from '../context/ThemeContext';
@@ -114,8 +116,12 @@ export function LocationComponent({ initialValue, onVenueSelected, onSelectionCl
   return (
     <View style={styles.container}>
       <Text style={[styles.fieldLabel, { color: colors.text }]}>Location Address / Venue*</Text>
-      <View style={[styles.inputWrapper, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <View style={[styles.inputWrapper, { backgroundColor: colors.surface, borderColor: lookupError || error ? colors.error : colors.controlBorder }]}>
         <TextInput
+          accessibilityLabel="Location address or venue, required"
+          accessibilityRole="combobox"
+          accessibilityHint={lookupError || error || 'Type at least three characters, then choose an address recommendation to select the venue.'}
+          accessibilityState={{ disabled, busy: isLoading, expanded: suggestions.length > 0 }}
           value={query}
           onChangeText={handleTextChange}
           onBlur={() => {
@@ -130,15 +136,19 @@ export function LocationComponent({ initialValue, onVenueSelected, onSelectionCl
           style={[styles.fieldInput, { color: colors.text }]}
           clearButtonMode="while-editing" 
         />
-        {isLoading && <ActivityIndicator style={styles.loader} color={colors.primary} />}
+        {isLoading && <ActivityIndicator accessibilityLabel="Looking up location recommendations" style={styles.loader} color={colors.primary} />}
       </View>
       <FieldError message={lookupError || error} />
 
       {suggestions.length > 0 && (
-        <View style={[styles.dropdownList, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <View accessibilityRole="list" accessibilityLabel="Address recommendations" style={[styles.dropdownList, { backgroundColor: colors.surface, borderColor: colors.controlBorder }]}>
           {suggestions.map((item) => (
             <TouchableOpacity 
               key={item.placeId} 
+              accessibilityRole="button"
+              accessibilityLabel={item.full}
+              accessibilityHint="Select this venue and load its full address."
+              accessibilityState={{ disabled }}
               style={[styles.dropdownItem, { borderBottomColor: colors.border }]} 
               onPress={() => handleSelectVenue(item)}
               onPressIn={() => { selectionPressed.current = true; }}
@@ -168,8 +178,8 @@ export function LocationComponent({ initialValue, onVenueSelected, onSelectionCl
 const styles = StyleSheet.create({
   container: { marginBottom: 14, position: 'relative', zIndex: 999 },
   fieldLabel: { fontSize: 11, fontWeight: '800', marginBottom: 6 },
-  inputWrapper: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 14, height: 44, paddingHorizontal: 14 },
-  fieldInput: { flex: 1, height: '100%', fontSize: 12, fontWeight: '600', padding: 0 },
+  inputWrapper: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 14, minHeight: 44, paddingHorizontal: 14, paddingVertical: 8 },
+  fieldInput: { flex: 1, fontSize: 12, fontWeight: '600', padding: 0 },
   loader: { marginRight: 10 },
   dropdownList: { 
     marginTop: 6,

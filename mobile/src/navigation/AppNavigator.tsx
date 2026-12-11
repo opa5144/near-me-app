@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { ActivityIndicator, AppState, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, AppState, Pressable, StyleSheet, View } from 'react-native';
+import { AccessibleText as Text } from '../components/AccessibleText';
 import { isAxiosError } from 'axios';
 
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -12,6 +13,7 @@ import { BottomTabBar, TabName } from '../components/BottomTabBar';
 import { ScreenContainer } from '../components/ScreenContainer';
 
 import { useTheme } from '../context/ThemeContext';
+import { useAccessibility } from '../context/AccessibilityContext';
 import { EventsProvider, useEvents } from '../context/EventsContext';
 import { NotificationsProvider } from '../context/NotificationsContext';
 import type { NotificationAction } from '../api/notifications';
@@ -45,6 +47,7 @@ import { BookingHistoryDetailsScreen } from '../screens/settings/BookingHistoryD
 import { PreferencesScreen } from '../screens/settings/PreferencesScreen';
 import { NotificationsScreen } from '../screens/settings/NotificationsScreen';
 import { DisplayScreen } from '../screens/settings/DisplayScreen';
+import { AccessibilityScreen } from '../screens/settings/AccessibilityScreen';
 import { AboutScreen } from '../screens/settings/AboutScreen';
 import { NotificationInboxScreen } from '../screens/settings/NotificationInboxScreen';
 import { RateEventScreen } from '../screens/event/RateEventScreen';
@@ -83,6 +86,7 @@ function openNotificationAction(navigation: any, action: NotificationAction) {
 
 function ProfileNavigator() {
   const { colors } = useTheme();
+  const { reduceMotion } = useAccessibility();
   const { events, interestedEventIds, addCreatedEvent } = useEvents();
   const interestedEvents = events.filter(event => interestedEventIds.includes(event.id));
 
@@ -90,7 +94,7 @@ function ProfileNavigator() {
     <ProfileStack.Navigator screenOptions={{
       headerShown: false,
       contentStyle: { backgroundColor: colors.background },
-      animation: 'fade'
+      animation: reduceMotion ? 'none' : 'fade'
     }}>
       <ProfileStack.Screen name="ProfileMain">
         {props => (
@@ -109,6 +113,9 @@ function ProfileNavigator() {
       </ProfileStack.Screen>
       <ProfileStack.Screen name="Account">
         {props => <ScreenContainer style={{ paddingHorizontal: 0 }}><AccountScreen {...props} /></ScreenContainer>}
+      </ProfileStack.Screen>
+      <ProfileStack.Screen name="Accessibility">
+        {props => <ScreenContainer style={{ paddingHorizontal: 0 }}><AccessibilityScreen onBack={() => props.navigation.goBack()} /></ScreenContainer>}
       </ProfileStack.Screen>
       <ProfileStack.Screen name="Security">
         {props => <ScreenContainer style={{ paddingHorizontal: 0 }}><SecurityScreen {...props} /></ScreenContainer>}
@@ -141,7 +148,7 @@ function ProfileNavigator() {
 function EventsStatus({ children }: { children: ReactNode }) {
   const { colors, theme } = useTheme();
   const { isLoading, error, refreshEvents, selectionsLoading, selectionsError, refreshSelections } = useEvents();
-  const selectionErrorColor = theme === 'dark' ? '#FF8A80' : '#C62828';
+  const selectionErrorColor = colors.error;
 
   return (
     <View style={[styles.fill, { backgroundColor: colors.background }]}>
@@ -174,6 +181,7 @@ function EventsStatus({ children }: { children: ReactNode }) {
 
 function HostNavigator() {
   const { colors } = useTheme();
+  const { reduceMotion } = useAccessibility();
   const { myEvents, addCreatedEvent, refreshEvents } = useEvents();
   const { refreshStores } = useUserData();
 
@@ -181,7 +189,7 @@ function HostNavigator() {
     <HostStack.Navigator screenOptions={{
       headerShown: false,
       contentStyle: { backgroundColor: colors.background },
-      animation: 'fade'
+      animation: reduceMotion ? 'none' : 'fade'
     }}>
       <HostStack.Screen name="HostHome">
         {props => (
@@ -479,12 +487,12 @@ function EventHostDetailsRoute({ route, navigation }: NativeStackScreenProps<Roo
               <Text accessibilityRole="alert" style={[styles.message, { color: colors.text }]}>
                 {error || 'Event not found.'}
               </Text>
-              <Pressable onPress={() => setAttempt(current => current + 1)} style={styles.retry}>
+              <Pressable onPress={() => setAttempt(current => current + 1)} accessibilityRole="button" style={styles.retry}>
                 <Text style={{ color: colors.primary }}>Retry</Text>
               </Pressable>
             </>
           )}
-          <Pressable onPress={goBack} style={styles.retry}>
+          <Pressable onPress={goBack} accessibilityRole="button" style={styles.retry}>
             <Text style={{ color: colors.primary }}>Back to Dashboard</Text>
           </Pressable>
         </View>
@@ -545,13 +553,14 @@ function FriendRequestRoute({ route, navigation }: NativeStackScreenProps<RootSt
 
 function RootNavigator() {
   const { colors } = useTheme();
+  const { reduceMotion } = useAccessibility();
   const { refreshEvents, addCreatedEvent } = useEvents();
 
   return (
     <RootStack.Navigator screenOptions={{
       headerShown: false,
       contentStyle: { backgroundColor: colors.background },
-      animation: 'fade'
+      animation: reduceMotion ? 'none' : 'fade'
     }}>
       <RootStack.Screen name="MainTabs" component={TabNavigator} />
       <RootStack.Screen name="SurprisePlan" options={{ presentation: 'fullScreenModal', gestureEnabled: false }}>
