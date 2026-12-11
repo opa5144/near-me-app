@@ -1,5 +1,5 @@
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { AccessibleText as Text } from '../../components/AccessibleText';
 import { useFocusEffect } from '@react-navigation/native';
@@ -15,6 +15,7 @@ import { FieldError } from '../../components/FieldError';
 import { fetchEventPage } from '../../api/eventDiscovery';
 import { usePreferences } from '../../context/PreferencesContext';
 import { isAvailableEvent } from '../../utils/eventAvailability';
+import { useTabScrollToTop } from '../../utils/useTabScrollToTop';
 
 interface HomeScreenProps {
   events: EventItem[];
@@ -37,6 +38,8 @@ export function HomeScreen({
 }: HomeScreenProps) {
 
   const { colors } = useTheme();
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  useTabScrollToTop(scroll);
   const { width } = useWindowDimensions();
   const { preferences, loading: preferencesLoading, error: preferencesError, refreshPreferences } = usePreferences();
   const [recommendedEvents, setRecommendedEvents] = useState<EventItem[]>([]);
@@ -129,7 +132,7 @@ export function HomeScreen({
   const featuredWidth = Math.min(320, Math.max(220, width - 48));
 
   return (
-    <ScrollView
+    <ScrollView ref={scroll}
       contentContainerStyle={[styles.content, { backgroundColor: colors.background }]}
       showsVerticalScrollIndicator={false}
     >

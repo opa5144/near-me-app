@@ -17,6 +17,7 @@ const storeRoutes = require('./routes/stores');
 const notificationRoutes = require('./routes/notifications');
 const notificationDeviceRoutes = require('./routes/notificationDevices');
 const organizerFollowRoutes = require('./routes/organizerFollows');
+const messageRoutes = require('./routes/messages');
 const { initializeNotificationModels, startNotificationWorker } = require('./workers/notificationWorker');
 const { initializeEventLifecycleModels } = require('./services/eventLifecycleService');
 const { startEventLifecycleWorker } = require('./workers/eventLifecycleWorker');
@@ -39,6 +40,7 @@ app.use('/api/stores', storeRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/notification-devices', notificationDeviceRoutes);
 app.use('/api/organizer-follows', organizerFollowRoutes);
+app.use('/api/messages', messageRoutes);
 
 // Turn JSON parsing failures into readable API responses before handling other errors.
 app.use((err, req, res, next) => {

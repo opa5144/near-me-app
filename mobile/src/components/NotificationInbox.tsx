@@ -62,14 +62,15 @@ export function NotificationInbox({ onOpenAction }: { onOpenAction: (action: Not
         const action = notificationAction(item);
         const created = new Date(item.createdAt);
         const timestamp = Number.isFinite(created.getTime()) ? `${formatEventDate(item.createdAt)} · ${created.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}` : '';
-        const actionTitle = action?.type === 'OPEN_FRIEND_REQUEST' ? 'View friend request' : action?.type === 'RATE_EVENT' ? 'Rate event' : 'View event';
+        const actionTitle = action?.type === 'OPEN_FRIEND_REQUEST' ? 'View friend request'
+          : action?.type === 'OPEN_CONVERSATION' ? 'View conversation' : action?.type === 'RATE_EVENT' ? 'Rate event' : 'View event';
         const readTitle = item.isRead ? 'Mark unread' : 'Mark read';
         // Keep the visible action first; the notification text and position make
         // repeated inbox actions distinguishable without announcing record IDs.
         const notificationContext = `${item.message || item.title} Notification ${index + 1}.`;
         return <View style={[styles.card, { backgroundColor: colors.surface, borderColor: item.isRead ? colors.border : colors.primary }]}>
           <View style={styles.headingRow}>
-            <Ionicons name={item.type === 'FRIEND_REQUEST' ? 'person-add-outline' : item.type === 'RATE_ATTENDED_EVENT' ? 'happy-outline' : 'notifications-outline'} size={21} color={colors.primary} />
+            <Ionicons name={item.type === 'MESSAGE_RECEIVED' ? 'chatbubble-outline' : item.type === 'FRIEND_REQUEST' ? 'person-add-outline' : item.type === 'RATE_ATTENDED_EVENT' ? 'happy-outline' : 'notifications-outline'} size={21} color={colors.primary} />
             <Text style={[styles.title, { color: colors.text, fontWeight: item.isRead ? '600' : '800' }]}>{item.title}</Text>
             {!item.isRead && <View accessibilityLabel="Unread" style={[styles.dot, { backgroundColor: colors.primary }]} />}
           </View>

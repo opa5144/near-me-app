@@ -1,6 +1,6 @@
 
-import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, AppState, Image, Pressable, ScrollView, Share, StyleSheet, View, TouchableOpacity } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Alert, AppState, Image, Platform, Pressable, ScrollView, Share, StyleSheet, View, TouchableOpacity } from 'react-native';
 import { AccessibleModal as Modal } from '../../components/AccessibleModal';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
@@ -108,6 +108,17 @@ export function EventDetailsScreen({ event, interested, attending, attended, onT
 
   // Modal state for viewing host profile popup
   const [showHostModal, setShowHostModal] = useState(false);
+  const pendingConversation = useRef<string | null>(null);
+  const finishOpenConversation = () => {
+    const userId = pendingConversation.current;
+    pendingConversation.current = null;
+    if (userId && navigation) navigation.navigate('Conversation', { userId });
+  };
+  useEffect(() => {
+    if (showHostModal || Platform.OS === 'ios' || !pendingConversation.current) return;
+    const frame = requestAnimationFrame(finishOpenConversation);
+    return () => cancelAnimationFrame(frame);
+  }, [showHostModal, navigation]);
   const closeHostModal = () => {
     setShowHostModal(false);
     // A request accepted/sent in the popup must update the host's relationship.
@@ -357,6 +368,7 @@ export function EventDetailsScreen({ event, interested, attending, attended, onT
         animationType="slide"
         presentationStyle="pageSheet"
         onRequestClose={closeHostModal}
+        onDismiss={finishOpenConversation}
       >
         <View style={[styles.modalWrapper, { backgroundColor: colors.background }]}>
           <View style={styles.modalHeader}>
@@ -376,6 +388,10 @@ export function EventDetailsScreen({ event, interested, attending, attended, onT
             initialFriendshipStatus={hostRelationship.status}
             pendingRequestId={hostRelationship.requestId}
             isFriend={hostRelationship.status === 'accepted'}
+            onOpenConversation={userId => {
+              pendingConversation.current = userId;
+              closeHostModal();
+            }}
             onOpenEvent={(e) => {
               closeHostModal();
               if (navigation) navigation.navigate('EventDetails', { eventId: e.id });

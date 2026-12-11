@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, AppState, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
@@ -13,6 +13,7 @@ import { useEvents } from '../../context/EventsContext';
 import { useUserData } from '../../context/UserDataContext';
 import type { StoreItem } from '../../api/stores';
 import { estimatedRevenueCents, formatCurrency } from '../../utils/eventPrice';
+import { useTabScrollToTop } from '../../utils/useTabScrollToTop';
 
 const EVENT_FILTER_LABELS = { active: 'Active', completed: 'Completed', archived: 'Archived', drafts: 'Drafts' } as const;
 
@@ -24,6 +25,8 @@ export function EventHostScreen({ events, onOpenEvent, onCreateEvent, onCreateSt
   onOpenStore: (store: StoreItem) => void;
 }) {
   const { colors } = useTheme();
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  useTabScrollToTop(scroll);
   const { refreshEvents, isLoading: eventsLoading } = useEvents();
   const { stores, storesError, storesLoading, refreshStores } = useUserData();
   const [refreshing, setRefreshing] = useState(false);
@@ -129,7 +132,7 @@ export function EventHostScreen({ events, onOpenEvent, onCreateEvent, onCreateSt
   }, [events, clockNow]);
 
   return (
-    <ScrollView
+    <ScrollView ref={scroll}
       contentContainerStyle={[styles.content, { backgroundColor: colors.background }]}
       showsVerticalScrollIndicator={false}
       refreshControl={

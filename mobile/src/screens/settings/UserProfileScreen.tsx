@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { ComponentRef } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { View, Share, TouchableOpacity, StyleSheet, Image, ScrollView, FlatList, Alert, ActivityIndicator, RefreshControl } from 'react-native';
 import { AccessibleModal as Modal } from '../../components/AccessibleModal';
@@ -9,7 +10,7 @@ import { useUserData } from '../../context/UserDataContext';
 import { AppButton } from '../../components/AppButton';
 import { AppText } from '../../components/AppText';
 import { updateUserAvatar } from '../../api/client';
-import { respondToFriendRequest } from '../../api/friends';
+import { friendshipFromNetwork, respondToFriendRequest } from '../../api/friends';
 import type { FriendItem } from '../../api/friends';
 import { EventItem } from '../../data/events';
 import { EventCard } from '../../components/EventCard';
@@ -22,12 +23,18 @@ import { settingsErrorMessage } from '../../api/settings';
 import { formatCalendarDate } from '../../utils/dateFormat';
 import { PublicProfileScreen } from './PublicProfileScreen';
 import { useEvents } from '../../context/EventsContext';
+import { MessagesInbox } from '../../components/MessagesInbox';
+import { useTabScrollToTop } from '../../utils/useTabScrollToTop';
+import { UserSearchPanel } from '../../components/UserSearchPanel';
 
-export function UserProfileScreen({ navigation, events, onOpenEvent, onOpenNotificationAction }: {
+export function UserProfileScreen({ navigation, events, onOpenEvent, onOpenNotificationAction, onOpenConversation }: {
   navigation: any; events: EventItem[]; onOpenEvent: (event: EventItem) => void;
   onOpenNotificationAction?: (action: NotificationAction) => void;
+  onOpenConversation?: (userId: string) => void;
 }) {
   const { colors, theme } = useTheme();
+  const profileScroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  useTabScrollToTop(profileScroll);
   const { unreadCount } = useNotifications();
   const { events: availableEvents } = useEvents();
   const attendedErrorColor = colors.error;
@@ -37,6 +44,7 @@ export function UserProfileScreen({ navigation, events, onOpenEvent, onOpenNotif
     setUser,
     friends,
     friendRequests,
+    sentRequests,
     attendedBookings,
     profileLoading,
     profileError,
@@ -64,7 +72,7 @@ export function UserProfileScreen({ navigation, events, onOpenEvent, onOpenNotif
   const DEFAULT_AVATAR = 'https://static.vecteezy.com/system/resources/previews/077/167/094/non_2x/simple-icon-of-a-person-with-a-round-head-and-rounded-body-vector.jpg';
 
   const [avatarUri, setAvatarUri] = useState<string>(DEFAULT_AVATAR);
-  const [selectedFriend, setSelectedFriend] = useState<FriendItem | null>(null);
+  const [selectedFriend, setSelectedFriend] = useState<(FriendItem & { bio?: string }) | null>(null);
 
   useEffect(() => {
     const savedAvatar = user?.avatarUrl;
@@ -141,17 +149,34 @@ export function UserProfileScreen({ navigation, events, onOpenEvent, onOpenNotif
 
   const [showFriendsModal, setShowFriendsModal] = useState(false);
   const [showInboxModal, setShowInboxModal] = useState(false);
-  const [friendsSubTab, setFriendsSubTab] = useState<'friends' | 'requests'>('friends');
+  const [friendsSubTab, setFriendsSubTab] = useState<'friends' | 'requests' | 'search'>('friends');
+  const [userSearchQuery, setUserSearchQuery] = useState('');
   const [inboxSubTab, setInboxSubTab] = useState<'notifications' | 'messages'>('notifications');
+  const conversationNavigation = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (conversationNavigation.current) clearTimeout(conversationNavigation.current); }, []);
+  const openConversation = (userId: string) => {
+    if (!/^[a-f0-9]{24}$/i.test(userId)) return;
+    setSelectedFriend(null); setShowFriendsModal(false); setShowInboxModal(false);
+    if (conversationNavigation.current) clearTimeout(conversationNavigation.current);
+    // Finish dismissing native profile/inbox sheets before presenting the chat.
+    conversationNavigation.current = setTimeout(() => {
+      conversationNavigation.current = null;
+      if (onOpenConversation) onOpenConversation(userId);
+      else navigation.navigate('Conversation', { userId });
+    }, 350);
+  };
 
   const accentTint = theme === 'dark' ? 'rgba(105, 240, 174, 0.10)' : 'rgba(27, 135, 63, 0.08)';
   useEffect(() => {
     if (showFriendsModal) void refreshFriends(true);
   }, [showFriendsModal, refreshFriends]);
   const closeFriendProfile = () => { setSelectedFriend(null); void refreshFriends(true); };
+  const selectedRelationship = selectedFriend
+    ? friendshipFromNetwork({ friends, pendingRequests: friendRequests, sentRequests }, selectedFriend.id)
+    : { status: 'none' as const, requestId: undefined };
 
   return (
-    <ScrollView
+    <ScrollView ref={profileScroll}
       contentContainerStyle={[styles.container, { backgroundColor: colors.background }]}
       showsVerticalScrollIndicator={false}
       refreshControl={
@@ -341,12 +366,20 @@ export function UserProfileScreen({ navigation, events, onOpenEvent, onOpenNotif
             <TouchableOpacity accessibilityRole="tab" accessibilityState={{ selected: friendsSubTab === 'requests' }} onPress={() => setFriendsSubTab('requests')} style={[styles.subTab, friendsSubTab === 'requests' && { borderBottomColor: colors.primary, borderBottomWidth: 2 }]}>
               <AppText style={{ fontWeight: '800', color: friendsSubTab === 'requests' ? colors.primary : colors.muted }}>Friend Requests ({friendRequests.length})</AppText>
             </TouchableOpacity>
+            <TouchableOpacity accessibilityRole="tab" accessibilityLabel="Search" accessibilityHint="Find people by name or username."
+              accessibilityState={{ selected: friendsSubTab === 'search' }} onPress={() => setFriendsSubTab('search')}
+              style={[styles.subTab, friendsSubTab === 'search' && { borderBottomColor: colors.primary, borderBottomWidth: 2 }]}>
+              <AppText style={{ fontWeight: '800', color: friendsSubTab === 'search' ? colors.primary : colors.muted }}>Search</AppText>
+            </TouchableOpacity>
           </View>
 
           <FieldError message={friendsError} />
           {friendsError && <AppButton title="Retry friends and requests" variant="quiet"
             onPress={() => void refreshFriends(true)} disabled={loadingFriends} />}
-          {loadingFriends ? (
+          {friendsSubTab === 'search' ? (
+            <UserSearchPanel active={showFriendsModal && !selectedFriend} query={userSearchQuery} onChangeQuery={setUserSearchQuery}
+              onOpenUser={person => setSelectedFriend({ ...person, avatar: person.avatar || '' })} />
+          ) : loadingFriends ? (
             <ActivityIndicator size="large" color={colors.primary} style={{ marginTop: 20 }} />
           ) : friendsSubTab === 'friends' ? (
             <FlatList
@@ -397,8 +430,8 @@ export function UserProfileScreen({ navigation, events, onOpenEvent, onOpenNotif
       >
         <View style={[styles.modalContainer, { backgroundColor: colors.background, paddingTop: 16 }]}>
           <View style={styles.modalHeader}>
-            <AppText variant="headerMedium" style={{ color: colors.text, fontWeight: '900' }}>Friend Profile</AppText>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close friend profile" onPress={closeFriendProfile}>
+            <AppText variant="headerMedium" style={{ color: colors.text, fontWeight: '900' }}>User Profile</AppText>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close user profile" onPress={closeFriendProfile}>
               <Ionicons name="close-circle" size={28} color={colors.muted} />
             </TouchableOpacity>
           </View>
@@ -411,8 +444,10 @@ export function UserProfileScreen({ navigation, events, onOpenEvent, onOpenNotif
                 setShowFriendsModal(false);
                 onOpenEvent(e);
               }}
-              initialFriendshipStatus="accepted"
-              isFriend={true}
+              initialFriendshipStatus={selectedRelationship.status}
+              pendingRequestId={selectedRelationship.requestId}
+              onOpenConversation={openConversation}
+              isFriend={selectedRelationship.status === 'accepted'}
               embedded
             />
           )}
@@ -440,15 +475,14 @@ export function UserProfileScreen({ navigation, events, onOpenEvent, onOpenNotif
 
           {inboxSubTab === 'notifications' ? (
             <NotificationInbox onOpenAction={action => {
+              if (action.type === 'OPEN_CONVERSATION') { openConversation(action.userId); return; }
               setShowInboxModal(false);
               if (onOpenNotificationAction) onOpenNotificationAction(action);
               else if (action.type === 'OPEN_FRIEND_REQUEST') navigation.navigate('FriendRequest', { requestId: action.requestId });
               else navigation.navigate(action.type === 'RATE_EVENT' ? 'RateEvent' : 'EventDetails', { eventId: action.eventId });
             }} />
           ) : (
-            <View style={{ flex: 1 }}>
-              <AppText style={{ color: colors.muted, fontSize: 12 }}>Messaging is not connected yet.</AppText>
-            </View>
+            <MessagesInbox active={showInboxModal && inboxSubTab === 'messages'} onOpenConversation={openConversation} />
           )}
         </View>
       </Modal>
@@ -495,7 +529,7 @@ const styles = StyleSheet.create({
   modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
   inviteBanner: { flexDirection: 'row', alignItems: 'center', padding: 10, borderRadius: 14, borderWidth: 1, gap: 8, marginBottom: 10 },
   modalSubTabs: { flexDirection: 'row', borderBottomWidth: 1, marginBottom: 10 },
-  subTab: { flex: 1, paddingVertical: 10, alignItems: 'center' },
+  subTab: { flex: 1, minHeight: 48, paddingVertical: 10, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center' },
   modalItem: { flexDirection: 'row', alignItems: 'center', padding: 10, borderRadius: 14, borderWidth: 1, marginBottom: 8, gap: 8 },
   friendAvatar: { width: 36, height: 36, borderRadius: 18 },
   modalActionBtn: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10 },

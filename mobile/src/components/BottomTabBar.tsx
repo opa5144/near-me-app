@@ -21,7 +21,7 @@ export function BottomTabBar({ active, onChange }: { active: TabName; onChange: 
         const selected = active === tab.name;
         return (
           <Pressable key={tab.name} onPress={() => onChange(tab.name)} style={styles.item} accessibilityRole="tab"
-            accessibilityLabel={tab.name} accessibilityHint={`Opens the ${tab.name.toLowerCase()} section.`} accessibilityState={{ selected }}>
+            accessibilityLabel={tab.name} accessibilityHint={selected ? `Returns to the start of ${tab.name.toLowerCase()}.` : `Opens the ${tab.name.toLowerCase()} section.`} accessibilityState={{ selected }}>
             <Ionicons accessible={false} importantForAccessibility="no" name={selected ? tab.activeIcon : tab.inactiveIcon} size={22} color={selected ? colors.primary : colors.muted} />
             <Text style={[styles.label, { color: colors.muted }, selected && { color: colors.primary, fontWeight: '700' }]}>{tab.name}</Text>
           </Pressable>

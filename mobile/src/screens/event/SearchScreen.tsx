@@ -24,6 +24,7 @@ import { FieldError } from '../../components/FieldError';
 import { useTheme } from '../../context/ThemeContext';
 import { useAccessibility } from '../../context/AccessibilityContext';
 import { useUserData } from '../../context/UserDataContext';
+import { useTabScrollToTop } from '../../utils/useTabScrollToTop';
 import { isAvailableEvent } from '../../utils/eventAvailability';
 
 const emptyPagination = (): EventPagination => ({
@@ -52,6 +53,7 @@ export function SearchScreen({
   const currentUserId = typeof user?._id === 'string' && /^[a-f0-9]{24}$/i.test(user._id)
     ? user._id.toLowerCase() : null;
   const scroll = useRef<ElementRef<typeof ScrollView> | null>(null);
+  useTabScrollToTop(scroll);
   const resultsOffset = useRef(0);
   const [query, setQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');

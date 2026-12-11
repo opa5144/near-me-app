@@ -103,7 +103,7 @@ async function materialize(job, workerId) {
   if (!initial) return finish(job, workerId, 'skipped', 'NO_LONGER_ELIGIBLE');
   try {
     return await withActiveAccounts([job.userId, ...(initial.event?.hostId ? [initial.event.hostId] : []),
-      ...(['EVENT_INVITE', 'FRIEND_REQUEST'].includes(job.type) && job.actorId ? [job.actorId] : [])], async session => {
+      ...(['EVENT_INVITE', 'FRIEND_REQUEST', 'MESSAGE_RECEIVED'].includes(job.type) && job.actorId ? [job.actorId] : [])], async session => {
       await keepLease(job, workerId, session);
       // Re-read after acquiring the account fences. A concurrent cancellation,
       // registration edit, follow change or opt-out must precede or follow us.

@@ -39,20 +39,6 @@ api.interceptors.request.use(request => {
   return request;
 });
 
-export interface ScheduleRequest {
-  interests: string[];
-  maxBudget: number;
-  startTime: string;
-  endTime: string;
-  isSurprise?: boolean;
-}
-
-// The legacy itinerary endpoint returns a generated schedule rather than an event list.
-export const fetchSchedule = async (params: ScheduleRequest) => {
-  const response = await api.post('/itinerary/generate', params);
-  return response.data;
-};
-
 // --- Authentication
 
 // Signup sends the original password; hashing happens only in the backend.

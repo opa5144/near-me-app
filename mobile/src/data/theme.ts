@@ -82,8 +82,6 @@ export const highContrastDarkColors: ThemeColors = {
   green: '#0A301A',
 };
 
-export const colors = lightColors;
-
 // Get colors based on theme selection and optional system color scheme
 export const getThemeColors = (
   mode: 'light' | 'dark' | 'system',

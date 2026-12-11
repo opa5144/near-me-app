@@ -5,7 +5,7 @@ export const NOTIFICATION_TYPES = [
   'REGISTRATION_CONFIRMED', 'REGISTRATION_CANCELLED', 'EVENT_STARTS_24H', 'EVENT_STARTS_1H',
   'EVENT_CANCELLED', 'EVENT_DATETIME_CHANGED', 'EVENT_LOCATION_CHANGED',
   'SAVED_EVENT_REGISTRATION_CLOSING', 'FOLLOWED_ORGANIZER_NEW_EVENT', 'RATE_ATTENDED_EVENT',
-  'EVENT_INVITE', 'FRIEND_REQUEST',
+  'EVENT_INVITE', 'FRIEND_REQUEST', 'MESSAGE_RECEIVED',
 ] as const;
 export type NotificationType = typeof NOTIFICATION_TYPES[number];
 export const NOTIFICATION_CHANNELS = ['inApp', 'push', 'email', 'sms'] as const;
@@ -18,7 +18,8 @@ export interface NotificationPreferences {
   typeChannels: TypeChannelChoices;
 }
 export type NotificationAction = { type: 'OPEN_EVENT' | 'RATE_EVENT'; eventId: string }
-  | { type: 'OPEN_FRIEND_REQUEST'; requestId: string; actorId?: string };
+  | { type: 'OPEN_FRIEND_REQUEST'; requestId: string; actorId?: string }
+  | { type: 'OPEN_CONVERSATION'; userId: string };
 export interface AppNotification {
   id: string;
   eventId: string | null;
@@ -37,6 +38,14 @@ export interface InboxPage { notifications: AppNotification[]; nextCursor: strin
 
 // Interpret only known app actions. Do not navigate to a route/URL supplied by stored data.
 export function notificationAction(notification: AppNotification): NotificationAction | null {
+  if (notification.type === 'MESSAGE_RECEIVED') {
+    const action = notification.action;
+    if (!action || typeof action !== 'object' || Array.isArray(action)) return null;
+    const candidate = action as Record<string, unknown>;
+    if (candidate.type !== 'OPEN_CONVERSATION' || typeof candidate.userId !== 'string' ||
+        !/^[a-f0-9]{24}$/i.test(candidate.userId) || candidate.userId.toLowerCase() !== notification.actorId?.toLowerCase()) return null;
+    return { type: 'OPEN_CONVERSATION', userId: candidate.userId };
+  }
   if (notification.type === 'FRIEND_REQUEST') {
     const requestId = notification.data.requestId;
     const action = notification.action;
@@ -86,7 +95,9 @@ export async function fetchNotificationPreferences(signal?: AbortSignal): Promis
   const { data } = await api.get<NotificationPreferences>('/notifications/preferences', { signal });
   return data;
 }
-export async function saveNotificationPreferences(changes: Partial<NotificationPreferences>): Promise<NotificationPreferences> {
+export async function saveNotificationPreferences(changes: {
+  settings?: Partial<NotificationSettings>; channels?: Partial<ChannelChoices>; typeChannels?: TypeChannelChoices;
+}): Promise<NotificationPreferences> {
   const { data } = await api.patch<NotificationPreferences>('/notifications/preferences', changes);
   return data;
 }

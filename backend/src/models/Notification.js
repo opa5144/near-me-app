@@ -5,7 +5,7 @@ const { NOTIFICATION_TYPES, CHANNELS } = require('../constants/notificationTypes
 const schema = new mongoose.Schema({
   userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   eventId: { type: mongoose.Schema.Types.ObjectId, ref: 'Event', default: null,
-    required() { return this.type !== 'FRIEND_REQUEST'; } },
+    required() { return !['FRIEND_REQUEST', 'MESSAGE_RECEIVED'].includes(this.type); } },
   requestId: { type: mongoose.Schema.Types.ObjectId, ref: 'Friendship', default: null,
     required() { return this.type === 'FRIEND_REQUEST'; } },
   actorId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },

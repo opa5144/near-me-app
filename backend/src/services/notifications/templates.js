@@ -36,13 +36,26 @@ function safePayload(payload) {
   const result = {};
   for (const key of ['expectedStartsAt', 'expectedEndsAt', 'expectedClosesAt', 'registrationVersion',
     'selectionVersion', 'eventVersion', 'occurredAt', 'changes', 'eventSnapshot', 'cancelledAt', 'cancellationReason', 'inviteId',
-    'requestId', 'requestVersion', 'requestedAt']) {
+    'requestId', 'requestVersion', 'requestedAt', 'messageId']) {
     if (payload[key] !== undefined) result[key] = payload[key];
   }
   return result;
 }
 
 function renderNotification(type, context) {
+  if (type === 'MESSAGE_RECEIVED') {
+    const userId = String(context.sender._id);
+    const messageId = String(context.message._id);
+    const name = text(`${context.sender.firstName || ''} ${context.sender.lastName || ''}`, 150) ||
+      text(context.sender.username, 25) || 'Someone';
+    // Inbox and external channels share safe wording; private message contents
+    // are read only after authenticated conversation access, never on a lock screen.
+    return renderStoredNotification({ title: 'New message', message: `${name} (@${text(context.sender.username, 25)}) sent you a message.`,
+      data: { type, messageId, actorId: userId, payload: safePayload(context.payload),
+        dueAt: iso(notificationOccurrence(context.job)), expiresAt: null },
+      action: { type: 'OPEN_CONVERSATION', userId },
+    });
+  }
   if (type === 'FRIEND_REQUEST') {
     const requestId = String(context.request._id);
     const actorId = String(context.sender._id);

@@ -4,6 +4,7 @@ const EventSelection = require('../../models/EventSelection');
 const EventRating = require('../../models/EventRating');
 const EventInvite = require('../../models/EventInvite');
 const Friendship = require('../../models/Friendship');
+const Message = require('../../models/Message');
 const { versionOf, requestedAt } = require('./friendRequestService');
 const { areAcceptedFriends } = require('../friendshipAccess');
 const OrganizerFollow = require('../../models/OrganizerFollow');
@@ -45,6 +46,19 @@ async function loadNotificationContext(job, now = new Date(), { session } = {}) 
   const user = await read(User.findOne({ _id: job.userId, deletedAt: null })
     .select('_id firstName username'), session);
   if (!user) return null;
+  if (job.type === 'MESSAGE_RECEIVED') {
+    if (typeof payload.messageId !== 'string' || !/^[a-f0-9]{24}$/i.test(payload.messageId) || !job.actorId) return null;
+    const message = await read(Message.findOne({ _id: payload.messageId, to: user._id, from: job.actorId, readAt: null }), session);
+    if (!message || instant(message.createdAt) > currentTime || !sameInstant(payload.occurredAt, message.createdAt)) return null;
+    const sender = await read(User.findOne({ _id: message.from, deletedAt: null }).select('_id firstName lastName username'), session);
+    if (!sender) return null;
+    const block = Friendship.exists({ status: 'blocked', $or: [
+      { requester: user._id, recipient: sender._id }, { requester: sender._id, recipient: user._id },
+    ] });
+    if (session) block.session(session);
+    if (await block) return null;
+    return { job, payload, user, sender, message, event: null, host: null, eventSnapshot: null };
+  }
   if (job.type === 'FRIEND_REQUEST') {
     if (typeof payload.requestId !== 'string' || !/^[a-f0-9]{24}$/i.test(payload.requestId) || !job.actorId) return null;
     const request = await read(Friendship.findOne({ _id: payload.requestId, recipient: user._id,

@@ -39,4 +39,14 @@ async function getCurrentUser(req, res) {
   }
 }
 
-module.exports = { updateProfile, getAvatar, getCurrentUser };
+async function search(req, res) {
+  try {
+    return res.json(await userService.searchPublicUsers(getAuthContext(req), req.query, apiBaseUrl(req)));
+  } catch (error) {
+    if (sendServiceError(res, error)) return;
+    console.error('User search failed:', error.name);
+    return res.status(500).json({ message: 'Unable to search users. Please try again.' });
+  }
+}
+
+module.exports = { updateProfile, getAvatar, getCurrentUser, search };

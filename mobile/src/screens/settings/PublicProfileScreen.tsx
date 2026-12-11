@@ -5,7 +5,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { AppText } from '../../components/AppText';
 import { EventItem } from '../../data/events';
 import { EventCard } from '../../components/EventCard';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { fetchUserProfile } from '../../api/client';
 import { fetchOrganizerFollows, followOrganizer, unfollowOrganizer } from '../../api/organizerFollows';
 import { settingsErrorMessage } from '../../api/settings';
@@ -47,6 +47,7 @@ export function PublicProfileScreen({
   initialFriendshipStatus,
   pendingRequestId,
   isFriend,
+  onOpenConversation,
   embedded = false,
 }: {
   publicUser: any;
@@ -55,9 +56,11 @@ export function PublicProfileScreen({
   initialFriendshipStatus?: FriendshipStatus;
   pendingRequestId?: string;
   isFriend?: boolean;
+  onOpenConversation?: (userId: string) => void;
   embedded?: boolean;
 }) {
   const { colors, theme } = useTheme();
+  const navigation = useNavigation<any>();
   const [activeTab, setActiveTab] = useState<'hosting' | 'interested' | 'attended'>('hosting');
   const userIdValue = publicUser?._id ?? publicUser?.id ?? (typeof publicUser?.hostId === 'object' ? publicUser.hostId?._id ?? publicUser.hostId?.id : publicUser?.hostId);
   const userId = typeof userIdValue === 'string' && /^[a-f0-9]{24}$/i.test(userIdValue) ? userIdValue.toLowerCase() : null;
@@ -266,6 +269,9 @@ export function PublicProfileScreen({
           <AppButton title={followLoading ? 'Loading follow status...' : followSaving ? 'Saving...' : following ? 'Following · Unfollow' : 'Follow'}
             onPress={() => void handleFollow()} variant={following ? 'secondary' : 'primary'}
             disabled={!userId || followLoading || followSaving || Boolean(followError)} />
+          {userId && <AppButton title="Message" variant="secondary" disabled={followLoading}
+            accessibilityHint="Opens a private conversation with this user."
+            onPress={() => { if (onOpenConversation) onOpenConversation(userId); else navigation.navigate('Conversation', { userId }); }} />}
           {userId && resolvedStatus === 'accepted' && !relationshipLoading && !relationshipError && !followLoading &&
             <AppButton title="Copy Day’s Schedule" variant="secondary" onPress={() => setCopyScheduleOpen(true)} />}
           <FieldError message={followError} />

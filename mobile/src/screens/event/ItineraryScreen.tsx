@@ -19,6 +19,7 @@ import { addEventsToCalendarAndOpen } from '../../utils/eventCalendar';
 import { eventDayKey, localTodayKey } from '../../utils/eventDay';
 import { isAvailableEvent } from '../../utils/eventAvailability';
 import { BUDGET_OPTIONS } from '../../utils/surprisePlanning';
+import { useTabScrollToTop } from '../../utils/useTabScrollToTop';
 
 type Props = {
   events: EventItem[];
@@ -37,6 +38,8 @@ function chronological(events: EventItem[]): EventItem[] {
 // Discovery drafts live on their own screen and saved itineraries stay separate.
 export function ItineraryScreen({ events: plannedEvents, onOpenEvent, onOpenSurprise, dayRequest }: Props) {
   const { colors } = useTheme();
+  const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  useTabScrollToTop(scroll);
   const { preferences, loading: preferencesLoading, error: preferencesError, refreshPreferences } = usePreferences();
   const { events, isLoading, error, attendingEventIds, selectionsReady, selectionsLoading,
     selectionsSavingEventIds, selectionsError, refreshSelections, refreshEvents,
@@ -183,7 +186,7 @@ export function ItineraryScreen({ events: plannedEvents, onOpenEvent, onOpenSurp
     ]);
   };
 
-  return <ScrollView contentContainerStyle={[styles.content, { backgroundColor: colors.background }]} showsVerticalScrollIndicator={false}>
+  return <ScrollView ref={scroll} contentContainerStyle={[styles.content, { backgroundColor: colors.background }]} showsVerticalScrollIndicator={false}>
     <ScreenHeader title="My Itinerary" subtitle="Your attending events, one day at a time." />
     <View style={[styles.assistantCard, { backgroundColor: colors.surface, borderColor: colors.primary }]}>
       <View style={styles.assistantHeader}>

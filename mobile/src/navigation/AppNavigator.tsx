@@ -23,7 +23,6 @@ import { PreferenceOnboardingGate } from '../components/PreferenceOnboardingGate
 
 import { fetchEvent, reuseEventDraft } from '../api/events';
 import type { EventItem } from '../data/events';
-import type { StoreItem as SampleStoreItem } from '../data/stores';
 
 import { HomeScreen } from '../screens/event/HomeScreen';
 import { SearchScreen } from '../screens/event/SearchScreen';
@@ -53,6 +52,7 @@ import { NotificationInboxScreen } from '../screens/settings/NotificationInboxSc
 import { RateEventScreen } from '../screens/event/RateEventScreen';
 import { TicketsScreen } from '../screens/event/TicketsScreen';
 import { FriendRequestScreen } from '../screens/settings/FriendRequestScreen';
+import { ConversationScreen } from '../screens/settings/ConversationScreen';
 
 export type RootStackParamList = {
   MainTabs: { planDayRequest?: { day: string; requestId: number } } | undefined;
@@ -61,11 +61,12 @@ export type RootStackParamList = {
   EventHostDetail: { eventId: string };
   EditEvent: { eventId: string };
   RescheduleEvent: { eventId: string };
-  StoreDetails: { storeId?: string; sampleStore?: SampleStoreItem };
+  StoreDetails: { storeId: string };
   NotificationInbox: undefined;
   RateEvent: { eventId: string };
   FriendRequest: { requestId: string };
   Tickets: undefined;
+  Conversation: { userId: string };
 };
 
 const Tab = createBottomTabNavigator();
@@ -75,6 +76,10 @@ const RootStack = createNativeStackNavigator<RootStackParamList>();
 
 // Inbox content supplies IDs, never arbitrary navigation routes or URLs.
 function openNotificationAction(navigation: any, action: NotificationAction) {
+  if (action.type === 'OPEN_CONVERSATION') {
+    if (/^[a-f0-9]{24}$/i.test(action.userId)) navigation.navigate('Conversation', { userId: action.userId });
+    return;
+  }
   if (action.type === 'OPEN_FRIEND_REQUEST') {
     if (/^[a-f0-9]{24}$/i.test(action.requestId)) navigation.navigate('FriendRequest', { requestId: action.requestId });
     return;
@@ -103,6 +108,7 @@ function ProfileNavigator() {
               events={interestedEvents}
               onOpenEvent={event => props.navigation.navigate('EventDetails', { eventId: event.id })}
               onOpenNotificationAction={action => openNotificationAction(props.navigation, action)}
+              onOpenConversation={userId => props.navigation.navigate('Conversation', { userId })}
               {...props}
             />
           </ScreenContainer>
@@ -250,7 +256,14 @@ function TabNavigator({ route }: NativeStackScreenProps<RootStackParamList, 'Mai
       tabBar={({ state, navigation }) => (
         <BottomTabBar
           active={state.routes[state.index].name as TabName}
-          onChange={name => navigation.navigate(name)}
+          onChange={name => {
+            const tabRoute = state.routes.find(candidate => candidate.name === name);
+            if (!tabRoute) return;
+            // Native stacks and scroll-to-top hooks listen for this standard
+            // event. Reselecting a tab returns to its root without resetting data.
+            const press = navigation.emit({ type: 'tabPress', target: tabRoute.key, canPreventDefault: true });
+            if (!press.defaultPrevented && state.routes[state.index].key !== tabRoute.key) navigation.navigate(name);
+          }}
         />
       )}
     >
@@ -575,6 +588,12 @@ function RootNavigator() {
       <RootStack.Screen name="NotificationInbox" component={NotificationInboxRoute} />
       <RootStack.Screen name="RateEvent" component={RateEventRoute} />
       <RootStack.Screen name="FriendRequest" component={FriendRequestRoute} />
+      <RootStack.Screen name="Conversation">
+        {props => <ScreenContainer style={{ paddingHorizontal: 0 }}>
+          <ConversationScreen userId={props.route.params.userId}
+            onBack={() => props.navigation.canGoBack() ? props.navigation.goBack() : props.navigation.navigate('MainTabs')} />
+        </ScreenContainer>}
+      </RootStack.Screen>
       <RootStack.Screen name="Tickets">
         {props => <ScreenContainer style={{ paddingHorizontal: 0 }}>
           <TicketsScreen onBack={() => props.navigation.canGoBack() ? props.navigation.goBack() : props.navigation.navigate('MainTabs')}
